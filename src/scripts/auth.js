@@ -14,7 +14,12 @@ function form(mode){
   for(const name of ['login','reset','password'])$(name+'-form').hidden=name!==mode;
   $('auth-title').textContent={login:'Iniciar sesión',reset:'Recuperar contraseña',password:'Crear contraseña',loading:'Zorval'}[mode]||'Zorval';
 }
-function busy(value){document.querySelectorAll('#auth-gate button,#auth-gate input').forEach(el=>el.disabled=value);}
+function busy(value){
+  if(!value&&loading)return;
+  document.querySelectorAll('#auth-gate button,#auth-gate input').forEach(el=>el.disabled=value);
+  $('login-form').setAttribute('aria-busy',String(value));
+  if(!value)$('login-submit').textContent='Iniciar sesión';
+}
 async function loadWorkspace(user){
   let result=await client.from('finance_workspaces').select('state,revision').eq('user_id',user.id).maybeSingle();
   if(result.error)throw result.error;
@@ -28,9 +33,9 @@ async function loadWorkspace(user){
 async function launch(session){
   if(loading)return;
   if(started){if(session?.user.id!==activeUser||!document.body.hasAttribute('data-auth-ready')){document.body.removeAttribute('data-auth-ready');location.reload();}return;}
-  if(!session){form('login');message('');return;}
-  if(changingPassword){form('password');message('Usa al menos 12 caracteres.');return;}
-  loading=true;form('loading');message('Cargando tus datos…');$('auth-retry').hidden=true;$('auth-signout').hidden=false;
+  if(!session){form('login');busy(false);message('');return;}
+  if(changingPassword){form('password');busy(false);message('Usa al menos 12 caracteres.');return;}
+  loading=true;form('login');busy(true);$('login-submit').textContent='Cargando datos…';message('');$('auth-retry').hidden=true;$('auth-signout').hidden=true;
   try{
     const {data,error}=await client.auth.getUser();if(error||!data.user)throw error||new Error('Session expired');
     const workspace=await loadWorkspace(data.user);
@@ -42,12 +47,12 @@ async function launch(session){
     $('logout').hidden=false;
   }catch(error){
     message(error?.code==='42P01'||error?.code==='PGRST205'?'Falta crear las tablas de Zorval en Supabase. Ejecuta la migración SQL y reintenta.':'No se pudieron cargar tus datos. Comprueba la conexión y la configuración de Supabase.',true);
-    $('auth-retry').hidden=false;
-  }finally{loading=false;}
+    $('auth-retry').hidden=false;$('auth-signout').hidden=false;
+  }finally{loading=false;busy(false);}
 }
 
 $('login-form').addEventListener('submit',async event=>{
-  event.preventDefault();busy(true);message('Ingresando…');
+  event.preventDefault();busy(true);$('login-submit').textContent='Iniciando sesión…';message('');
   try{const {data,error}=await client.auth.signInWithPassword({email:$('login-email').value.trim(),password:$('login-password').value});if(error){message('No se pudo iniciar sesión. Revisa tu correo y contraseña.',true);return;}$('login-password').value='';await launch(data.session);}
   catch{message('No se pudo conectar con Supabase. Inténtalo de nuevo.',true);}finally{busy(false);}
 });
@@ -85,8 +90,9 @@ if(!url||!publicKey||/sb_secret_|service_role/.test(publicKey)){
       if(event==='SIGNED_OUT'&&started){$('auth-gate').hidden=false;form('login');message('La sesión terminó. Inicia sesión para continuar.');return;}
       setTimeout(()=>{void launch(session);},0);
     });
+    busy(true);$('login-submit').textContent='Cargando datos…';
     const {data,error}=await client.auth.getSession();
     if(error)throw error;
     await launch(data.session);
-  }catch{form('login');message('No se pudo iniciar la conexión con Supabase. Comprueba la configuración.',true);}
+  }catch{form('login');busy(false);message('No se pudo iniciar la conexión con Supabase. Comprueba la configuración.',true);}
 }

@@ -1,4 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;550;600;650;700&family=Manrope:wght@500;600;650;700;750;800&display=swap');
+.auth-message:empty{display:none}
 .debt-delete-action{display:flex;align-items:center;justify-content:center;gap:8px;color:#bd4141;margin-top:16px;min-height:40px}
 :root{font-family:'DM Sans',sans-serif;color:#253b3b;background:#f5f7f8;font-synthesis:none;--green:#147d62;--line:#e2e9e8;--muted:#82918e;--nav:#142c3b}
 *{box-sizing:border-box}body{margin:0}button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;transition:background .16s,color .16s}button:hover{filter:brightness(.97)}button:focus-visible,a:focus-visible{outline:3px solid #6bc7a7;outline-offset:3px}input:focus,select:focus,textarea:focus{outline:2px solid #b3dfd0;border-color:#55a88d}[hidden]{display:none!important}h1,h2,p{margin-top:0}h2{font-family:'Manrope',sans-serif;font-size:16px;letter-spacing:-.35px;margin-bottom:0}.icon{width:21px;height:21px;flex-shrink:0;display:block}

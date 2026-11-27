@@ -4,10 +4,10 @@
   <div class="auth-card">
     <img class="auth-logo" src="/res/ZorvalLogo.png" alt="Zorval" width="1049" height="308" />
     <h1 id="auth-title">Iniciar sesión</h1>
-    <form id="login-form" hidden>
+    <form id="login-form">
       <label>Correo electrónico<input id="login-email" type="email" autocomplete="username" maxlength="254" required /></label>
       <label>Contraseña<input id="login-password" type="password" autocomplete="current-password" required /></label>
-      <button class="primary-button" type="submit">Ingresar</button>
+      <button id="login-submit" class="primary-button" type="submit">Iniciar sesión</button>
       <button id="forgot-password" class="auth-link" type="button">Olvidé mi contraseña</button>
     </form>
     <form id="reset-form" hidden>
@@ -20,7 +20,7 @@
       <label>Repetir contraseña<input id="repeat-password" type="password" autocomplete="new-password" minlength="12" required /></label>
       <button class="primary-button" type="submit">Guardar contraseña</button>
     </form>
-    <p id="auth-message" class="auth-message" role="status" aria-live="polite">Comprobando sesión…</p>
+    <p id="auth-message" class="auth-message" role="status" aria-live="polite"></p>
     <button id="auth-retry" class="secondary-button" type="button" hidden>Reintentar</button>
     <button id="auth-signout" class="auth-link" type="button" hidden>Cerrar sesión</button>
     <button id="local-demo" class="secondary-button" type="button" hidden>Abrir versión local</button>
