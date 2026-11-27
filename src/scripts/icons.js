@@ -1,4 +1,5 @@
 export const paths = {
+  piggy: '<path d="M7 7.5A9.8 9.8 0 0 1 12 6c1 0 2 .2 2.8.6L18 4v4c1.3.9 2.2 2.2 2.6 3.7H23v5h-2.8a8 8 0 0 1-2.7 2V22h-3v-2H9v2H6v-3a7 7 0 0 1-3-5.5c0-2.4 1.4-4.6 4-6Z"/><path d="M3 12H2a1.5 1.5 0 0 1 0-3M9 9h4"/><circle cx="17.5" cy="11.5" r=".7" fill="currentColor" stroke="none"/><circle cx="11" cy="2.5" r="1.5"/>',
   external: '<path d="M14 3h7v7m0-7L10 14M10 3H4a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-6"/>',
   grip: '<circle cx="9" cy="5" r="1" fill="currentColor"/><circle cx="15" cy="5" r="1" fill="currentColor"/><circle cx="9" cy="12" r="1" fill="currentColor"/><circle cx="15" cy="12" r="1" fill="currentColor"/><circle cx="9" cy="19" r="1" fill="currentColor"/><circle cx="15" cy="19" r="1" fill="currentColor"/>',
   info: '<path d="M12 11v7m-2-7h2m-2 7h4"/><circle cx="12" cy="6" r="1" fill="currentColor" stroke="none"/>',

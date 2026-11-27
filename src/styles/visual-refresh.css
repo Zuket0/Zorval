@@ -1,0 +1,127 @@
+/* Visual treatment only. The layout, data and sidebar base color are retained. */
+:root {
+  --green:#0d9488;
+  --line:#dfe7ef;
+  --muted:#718399;
+  color:#25364b;
+  background:#f1f5f9;
+}
+header { border-bottom-color:#e1e8f0; }
+.breadcrumb h1, h2, .goal-content h3 { color:#17263c; }
+.date-label, .goal-cost { color:#718399; }
+.panel, .account-card, .debt-summary, .simulation-summary article, .dashboard-metrics article {
+  border-color:#dfe7ef;
+  box-shadow:0 2px 4px #172b4305;
+}
+.main-nav button.active, .settings-nav.active {
+  color:white;
+  background:#0d9488;
+  border-color:#17a99b;
+  box-shadow:0 4px 12px #0d94882e;
+}
+.main-nav button:hover:not(.active), .settings-nav:hover:not(.active):not(.logout-button) {
+  background:#ffffff08;
+  color:#e8f5f6;
+}
+.main-nav button.active .icon, .settings-nav.active .icon { stroke-width:2; }
+.balance-card {
+  background:linear-gradient(115deg,#1e2c40,#111b2d);
+  border-color:#243348;
+  box-shadow:0 8px 18px #14243a18;
+}
+.balance-label { color:#c8d2df; }
+.balance-card h2 { color:white; }
+.balance-foot, .monthly-stat small { color:#b6c6d8; }
+.balance-card .currency { color:#c6e7e1;border-color:#a8ded133;background:#ffffff05; }
+.balance-card .stat-icon { color:#75e3cc; }
+.balance-card .stat-icon.expense { color:#f0bdab; }
+.balance-card:after { border-style:dashed;border-color:#b5ccd112; }
+.balance-saving-mark { display:inline-flex;margin-left:2px;color:#74f5d3;filter:drop-shadow(0 0 6px #41e8c477); }
+.balance-saving-mark .icon { width:25px;height:25px; }
+.primary-button {
+  background:#0d9488;
+  box-shadow:0 3px 7px #0d94881c;
+  transition:background .16s,box-shadow .16s,color .16s;
+}
+.primary-button:hover { background:#0b8379;filter:none;box-shadow:0 4px 10px #0d94882b; }
+.primary-button:disabled { box-shadow:none; }
+.secondary-button { border-color:#dce5ef;color:#4f647c; }
+.secondary-button:hover { background:#eef5f8; }
+label { color:#5c7189; }
+main input:not([type=file]):not([type=hidden]), main select, main textarea,
+dialog input:not([type=file]):not([type=hidden]), dialog select, dialog textarea,
+.auth-card input {
+  background:#f0f3f7;
+  border-color:#d8e2ed;
+  color:#30445d;
+}
+main input::placeholder, dialog input::placeholder, textarea::placeholder { color:#8b9aae; }
+main input:focus, main select:focus, main textarea:focus,
+dialog input:focus, dialog select:focus, dialog textarea:focus, .auth-card input:focus {
+  background:white;
+  border-color:#0d9488;
+  outline:2px solid #0d948820;
+  outline-offset:1px;
+}
+.amount-input { background:#f0f3f7;border-color:#d8e2ed;color:#6a8098; }
+.amount-input:focus-within { border-color:#0d9488;box-shadow:0 0 0 2px #0d94881a; }
+.amount-input input:focus { outline:none; }
+.quick-fixed { border:1px dashed #b7d4d3;background:#f0f8f7; }
+.quick-fixed label, .text-button { color:#147d77; }
+.type-switch { background:#edf2f7; }
+.type-switch .selected { color:#0d9488;box-shadow:0 2px 5px #1b354010; }
+.type-switch .selected[data-type=expense] { color:#ca6060; }
+.panel-icon, .summary-icon {
+  display:inline-flex;align-items:center;justify-content:center;
+  width:34px;height:34px;flex-shrink:0;
+  color:#0d9488;background:#e8f6f3;border-radius:10px;
+}
+.account-symbol { background:#eaf5f3;color:#278d80; }
+.transaction-icon { background:#e6f7ef;color:#119b79; }
+.transaction-icon.out { background:#fff0ee;color:#db6a61; }
+.history-footer, .debt-table-footer, .simulation-footer { border-top:1px dashed #d3dfea;color:#7b8da1; }
+.debt-detail-amounts { border-top-style:dashed;border-color:#d5e0eb; }
+.split-remainder { border:1px dashed #c6d8df;background:#f4f8fa; }
+.simulation-summary .simulation-final { background:#eaf7f4;border-color:#bedfd8; }
+.simulation-summary .simulation-final>strong { color:#0d887a; }
+.debt-summary h2, .account-top small { color:#6d8296; }
+.debt-summary.receivable>strong { color:#0d9488; }
+.debt-summary.payable .summary-icon { background:#fff0ee;color:#ce6b60; }
+.goals-heading h2 { display:flex;align-items:center;gap:10px;flex-wrap:wrap; }
+.savings-symbol {
+  display:inline-flex;align-items:center;justify-content:center;
+  width:42px;height:42px;flex-shrink:0;
+  background:linear-gradient(140deg,#0c958a,#08786f);
+  color:#b2ffe7;border:1px solid #26bba780;border-radius:12px;
+  box-shadow:0 3px 12px #0d94882b;
+}
+.savings-symbol .icon { width:28px;height:28px;stroke-width:1.6;filter:drop-shadow(0 0 4px #a9ffe290); }
+.goal-placeholder {
+  background:radial-gradient(ellipse at center,#d9f6ed,#f0f8f7 75%);
+  outline:1px dashed #b0d7ce;outline-offset:-12px;
+}
+.goal-placeholder .icon { width:68px;height:68px;color:#16a78b;stroke-width:1.3;filter:drop-shadow(0 0 9px #25d7ad55); }
+.goal-progress { background:#e2e9f2; }
+.goal-progress>span { background:linear-gradient(90deg,#329bd7,#39b5e2); }
+.goal-card.reached .goal-progress>span { background:linear-gradient(90deg,#0fb99d,#17c8a7); }
+.goal-reached { color:#0bb491; }
+.goal-missing { color:#e36464; }
+.goal-store-link { background:#303c50; }
+.goal-action:not(.goal-delete) { background:#f5f8fb;color:#49637a; }
+.goal-delete { background:#f2545d; }
+#goal-form input { background:#f0f3f7;border-color:#dce5ee; }
+#goal-form input:focus { background:white;border-color:#0d9488; }
+#goal-form input[type=file] { background:#f4f7fb;border-color:#c4d4e6;border-style:dashed; }
+#goal-form input[type=file]::file-selector-button { background:#e0e8f2;color:#263d58; }
+.calendar-header input, .calendar-header select { background:white;border:0; }
+.date-picker .calendar-day.selected { background:#0d9488; }
+@media(max-width:1020px) { header { background:#f1f5f9; } }
+@media(max-width:700px) {
+  .savings-symbol { width:36px;height:36px;border-radius:10px; }
+  .savings-symbol .icon { width:25px;height:25px; }
+  .balance-saving-mark .icon { width:22px;height:22px; }
+  .goals-heading h2 { gap:8px; }
+}
+@media(prefers-reduced-motion:reduce) { .primary-button { transition:none; } }
+
+.debt-delete-action{color:#c95252}
