@@ -319,3 +319,22 @@ body:not([data-auth-ready])>#main-content,body:not([data-auth-ready])>#sidebar,b
 #edit-transaction-order[aria-pressed=true]{background:#0d968c;border-color:#0d968c;color:white}
 @media(max-width:480px){#goal-dialog{padding:23px 18px}#goal-form input{font-size:16px;padding-inline:12px}#goal-form input[type=file]{font-size:13px;padding:8px}#goal-form input[type=file]::file-selector-button{font-size:13px;padding:8px;margin-right:6px}}
 @media(prefers-reduced-motion:reduce){#goal-dialog[open]{animation:none}}
+
+/* Medal badges must fit inside the ranking column at smaller widths. */
+@media(max-width:1020px){
+ .debt-table .debt-rank{min-width:0;max-width:100%}
+ .debt-table .podium-rank{width:100%;max-width:60px;min-width:0;gap:3px;padding:6px 3px;font-size:13px}
+ .debt-table .podium-rank .icon{width:18px;height:18px;flex-shrink:0}
+}
+@media(max-width:700px){
+ .debt-table th:nth-child(1){width:14%}
+ .debt-table th:nth-child(2){width:22%}
+ .debt-table th:nth-child(3){width:15%}
+ .debt-table th:nth-child(4){width:23%}
+ .debt-table th:nth-child(5){width:26%}
+ .debt-table th:first-child,.debt-table td:first-child{padding-left:6px;padding-right:4px}
+ .debt-table .debt-rank{width:28px;max-width:100%;min-width:0;min-height:28px;height:auto;font-size:11px}
+ .debt-table .podium-rank{display:inline-flex;flex-direction:column;gap:2px;min-height:39px;padding:4px 2px;line-height:1.15}
+ .debt-table .podium-rank .icon{width:16px;height:16px}
+ .debt-table .podium-rank>span{white-space:nowrap}
+}
