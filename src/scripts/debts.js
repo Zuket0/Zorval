@@ -33,8 +33,14 @@ export function allocateDebtPayment(group,amount,date) {
   for(const debt of eligible){if(!remaining)break;const applied=Math.min(remaining,debt.pending);allocations.push({debtId:debt.id,amount:applied});remaining-=applied;}
   return allocations;
 }
+export function removeDebt(debts,transactions,id){
+  if(!debts.some(debt=>debt.id===id))throw new Error('La deuda ya no existe.');
+  if(transactions.some(t=>t.debtAllocations?.some(allocation=>allocation.debtId===id)))throw new Error('Esta deuda tiene pagos registrados. Para eliminarla, primero elimina sus pagos desde Transacciones.');
+  return debts.filter(debt=>debt.id!==id);
+}
 export function setupDebts({state,money,localDate,save,toast,render,node,icon}) {
   let paymentKey=null;
+  let deletingId=null;
   let activeKind='payable';
   function selectKind(kind){
     activeKind=kind;
@@ -53,7 +59,15 @@ export function setupDebts({state,money,localDate,save,toast,render,node,icon}) 
     $('debt-detail-title').textContent=group.person;$('debt-detail-subtitle').textContent=`${group.kind==='payable'?'Dinero que debo':'Dinero que me deben'} · Pendiente: ${money(group.pending)}`;
     $('debt-detail-list').replaceChildren(...group.debts.map(debt=>{
       const card=node('article','debt-detail-card');const heading=node('div','debt-detail-heading');heading.append(node('strong','',money(debt.amount)),node('span',`type-badge ${debt.pending?'expense':'income'}`,debt.pending?'Pendiente':'Saldada'));
-      card.append(heading,node('small','',formatDate(debt.date)),node('p','',debt.description));const amounts=node('div','debt-detail-amounts');amounts.append(node('span','',`Pagado: ${money(debt.paid)}`),node('strong','',`Pendiente: ${money(debt.pending)}`));card.append(amounts);return card;
+      card.append(heading,node('small','',formatDate(debt.date)),node('p','',debt.description));const amounts=node('div','debt-detail-amounts');amounts.append(node('span','',`Pagado: ${money(debt.paid)}`),node('strong','',`Pendiente: ${money(debt.pending)}`));card.append(amounts);
+      const remove=node('button','secondary-button debt-delete-action');remove.type='button';remove.append(icon('trash'),document.createTextNode('Eliminar deuda'));remove.setAttribute('aria-label',`Eliminar deuda de ${debt.person}: ${debt.description}`);
+      remove.addEventListener('click',()=>{
+        deletingId=debt.id;
+        let blocked=false;
+        try{removeDebt(state.debts,state.transactions,debt.id);}catch{blocked=true;}
+        $('delete-debt-description').textContent=blocked?'Esta deuda tiene pagos registrados. Para eliminarla, primero elimina sus pagos desde Transacciones.':`¿Eliminar la deuda de ${debt.person} por ${money(debt.amount)}?`;
+        $('confirm-debt-delete').hidden=blocked;$('cancel-debt-delete').textContent=blocked?'Entendido':'Cancelar';$('delete-debt-dialog').showModal();
+      });card.append(remove);return card;
     }));$('debt-detail-dialog').showModal();
   }
   function updateAvailable(){
@@ -113,6 +127,19 @@ export function setupDebts({state,money,localDate,save,toast,render,node,icon}) 
   });
   for(const [dialog,button] of [['debt-dialog','close-debt'],['debt-payment-dialog','close-debt-payment'],['debt-detail-dialog','close-debt-detail']])$(button).addEventListener('click',()=>$(dialog).close());
   $('debt-payment-dialog').addEventListener('close',()=>{paymentKey=null;});
+  $('cancel-debt-delete').addEventListener('click',()=>$('delete-debt-dialog').close());
+  $('delete-debt-dialog').addEventListener('close',()=>{deletingId=null;});
+  $('confirm-debt-delete').addEventListener('click',()=>{
+    if(!deletingId)return;
+    const debt=state.debts.find(item=>item.id===deletingId);if(!debt)return;
+    const previous=state.debts;
+    try{state.debts=removeDebt(previous,state.transactions,deletingId);}catch(error){$('delete-debt-description').textContent=error.message;$('confirm-debt-delete').hidden=true;return;}
+    if(!save()){state.debts=previous;return;}
+    $('delete-debt-dialog').close();render();
+    const remaining=groups().find(group=>group.key===debtGroupKey(debt));
+    if(remaining)showDetails(remaining);else $('debt-detail-dialog').close();
+    toast('Deuda eliminada.');
+  });
   document.querySelectorAll('[data-debt-kind]').forEach(button=>{
     button.addEventListener('click',()=>{selectKind(button.dataset.debtKind);renderDebts();});
     button.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const kind=event.key==='Home'?'payable':event.key==='End'?'receivable':activeKind==='payable'?'receivable':'payable';selectKind(kind);renderDebts();$(`debt-tab-${kind}`).focus();});
