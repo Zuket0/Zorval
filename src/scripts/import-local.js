@@ -15,10 +15,6 @@ export function setupLocalImport({getState,replaceState,exportState,applyPending
     try{if(file.size>64*1024*1024)throw new Error('File too large');open(JSON.parse(await file.text()));}
     catch{$('import-error').textContent='Elige un respaldo JSON de Zorval de hasta 64 MB.';}finally{event.target.value='';}
   });
-  $('import-local-data').addEventListener('click',()=>{
-    try{const raw=localStorage.getItem('claro-finanzas-v1');if(!raw){$('import-error').textContent='No hay datos locales guardados en este navegador y dirección.';return;}open(JSON.parse(raw));}
-    catch{$('import-error').textContent='No se pudieron recuperar los datos locales.';}
-  });
   $('cancel-import').addEventListener('click',()=>$('import-dialog').close());
   $('confirm-import').addEventListener('click',async()=>{if(!pending)return;try{const ok=await (pending.format==='zorval-pending-v2'?applyPending(pending):replaceState(pending));if(ok!==false)$('import-dialog').close();}catch{$('import-error').textContent='No se pudo importar el respaldo.';}});
   $('import-dialog').addEventListener('close',()=>{pending=null;});

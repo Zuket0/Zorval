@@ -71,6 +71,20 @@ export function createRelationalStore(client,user,initial){
   get ledger(){return ledger;},get revision(){return revision;},
   async initialize(){baseline=await signedImages(baseline);return structuredClone(baseline);},
   onRefresh(callback){receive=callback;},
+  async remoteRevision(){
+   const {data,error}=await client.from('finance_workspaces').select('revision').eq('user_id',user.id).single();
+   if(error)throw error;
+   if(!Number.isSafeInteger(data?.revision)||data.revision<0)throw new Error('Invalid workspace revision');
+   return data.revision;
+  },
+  async refresh(canApply=()=>true){
+   const boot=await rpc('finance_bootstrap_v2');
+   const next=await signedImages(normalizeState(boot.state));
+   // A local edit may have started while the network request was in flight.
+   if(!canApply()||boot.revision<revision)return null;
+   revision=boot.revision;ledger=boot.ledger;baseline=next;uploadCache.clear();
+   receive(structuredClone(baseline));return revision;
+  },
   async persist(snapshot,expected){const patch=stateDelta(baseline,snapshot);if(!Object.keys(patch).length)return expected;return commit(patch,expected);},
   command(changes,expected){return commit(changes,expected);},
   async replace(state,expected){

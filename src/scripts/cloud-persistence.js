@@ -7,6 +7,8 @@ export function setupCloudPersistence({context,getState,toast,onRefresh=()=>{}})
   let conflict=false;
   const repo=context.relational;
   let commandPending=null;
+  let generation=0,refreshing=null;
+  const idle=()=>!sync.dirty&&!commandPending&&notice.dataset.status!=='error';
   const originalInert=new Map();
   function lock(value){
     if(!repo)return;
@@ -38,6 +40,7 @@ export function setupCloudPersistence({context,getState,toast,onRefresh=()=>{}})
     onStatus:status,onFailure:failure
   });
   async function execute(changes,replacement=false){
+    generation++;
     try{await sync.flush();status('saving');commandPending={changes,replacement};
       const version=await (replacement?repo.replace(changes,sync.revision):repo.command(changes,sync.revision));
       sync.setRevision(version);commandPending=null;status('saved');return true;
@@ -57,7 +60,20 @@ export function setupCloudPersistence({context,getState,toast,onRefresh=()=>{}})
     finally{$('logout').disabled=false;}
   });
   window.addEventListener('beforeunload',event=>{if(sync.dirty||commandPending){event.preventDefault();event.returnValue='';}});
-  return {execute,replace:state=>execute(state,true),save(){try{sync.enqueue(normalizeState(getState()));return true;}catch{toast('No se pudieron preparar los datos para guardar.');return false;}}};
+  async function refresh(canRefresh=()=>true){
+    if(refreshing)return refreshing;
+    if(!repo||!idle()||!canRefresh())return false;
+    const started=generation;
+    refreshing=(async()=>{
+      try{
+        const version=await repo.refresh(()=>generation===started&&idle()&&canRefresh());
+        if(version===null)return false;
+        sync.setRevision(version);return true;
+      }finally{refreshing=null;}
+    })();
+    return refreshing;
+  }
+  return {execute,refresh,get busy(){return !idle();},replace:state=>execute(state,true),save(){try{generation++;sync.enqueue(normalizeState(getState()));return true;}catch{toast('No se pudieron preparar los datos para guardar.');return false;}}};
 }
 export function downloadBackup(state){
   const url=URL.createObjectURL(new Blob([JSON.stringify(normalizeState(state),null,2)],{type:'application/json'}));

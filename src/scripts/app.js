@@ -2,6 +2,7 @@ import { cloudContext } from './cloud-context.js';
 import { setupProfile } from './profile.js';
 import { emptyState, normalizeState } from './finance-state.js';
 import { setupCloudPersistence } from './cloud-persistence.js';
+import {setupLiveWorkspace} from './live-workspace.js';
 import { setupLocalImport } from './import-local.js';
 import { setupMobileNavigation } from './mobile-navigation.js';
 import { setupDatePickers } from './date-picker.js';
@@ -422,6 +423,7 @@ setupDatePickers();
 
 setupMobileNavigation();
 setupProfile({context:cloud,toast});
+setupLiveWorkspace({context:cloud,persistence,canRefresh:()=>!persistence?.busy&&!orderEditing&&!document.querySelector('dialog[open],#cancel-fixed-edit:not([hidden]),#cancel-simulation-edit:not([hidden])')&&!document.body.matches('.transaction-dragging,.account-dragging,.simulation-dragging')&&!document.activeElement?.matches('input:not(#search),textarea,select:not(#filter),[contenteditable="true"]')});
 if(repo){
   const refreshGoalImages=()=>{if(!document.hidden)repo.refreshImages(state).then(()=>goalsController.render()).catch(()=>{});};
   setInterval(refreshGoalImages,1200000);
