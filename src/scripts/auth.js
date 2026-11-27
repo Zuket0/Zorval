@@ -2,6 +2,7 @@ import {createClient} from '@supabase/supabase-js';
 import {cloudContext} from './cloud-context.js';
 import {normalizeState} from './finance-state.js';
 import {profileDisplayName} from './profile.js';
+import {createRelationalStore} from './relational-store.js';
 
 const $=id=>document.getElementById(id);
 const url=import.meta.env.PUBLIC_SUPABASE_URL;
@@ -21,6 +22,12 @@ function busy(value){
   if(!value)$('login-submit').textContent='Iniciar sesión';
 }
 async function loadWorkspace(user){
+  const migrated=await client.rpc('finance_bootstrap_v2');
+  if(!migrated.error){
+    const relational=createRelationalStore(client,user,migrated.data);
+    return {state:await relational.initialize(),revision:migrated.data.revision,relational};
+  }
+  if(!['PGRST202','42883'].includes(migrated.error.code))throw migrated.error;
   let result=await client.from('finance_workspaces').select('state,revision').eq('user_id',user.id).maybeSingle();
   if(result.error)throw result.error;
   if(!result.data){

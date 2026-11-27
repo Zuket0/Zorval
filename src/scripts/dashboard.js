@@ -9,7 +9,7 @@ export function periodSummary(transactions,year,month='all'){
 }
 export function chartPeriods(transactions,mode,year,years){return mode==='month'?months.map((label,index)=>({label:label.slice(0,3),fullLabel:`${label} ${year}`,year,month:String(index+1),...periodSummary(transactions,year,index+1)})):years.map(value=>({label:String(value),fullLabel:String(value),year:value,month:'all',...periodSummary(transactions,value)}));}
 function svgNode(tag,attributes={},text){const el=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [key,value]of Object.entries(attributes))el.setAttribute(key,String(value));if(text!==undefined)el.textContent=text;return el;}
-export function setupDashboard({state,money,localDate,node}){
+export function setupDashboard({state,money,localDate,node,repo,toast}){
   let year=localDate().slice(0,4),month=String(Number(localDate().slice(5,7))),mode='month';
   $('dashboard-month').append(...months.map((name,index)=>new Option(name,String(index+1))));
   function selectPeriod(value,selectedMonth){year=String(value);month=String(selectedMonth);renderDashboard();}
@@ -42,14 +42,18 @@ export function setupDashboard({state,money,localDate,node}){
     $('dashboard-category-legend').replaceChildren(...summary.categories.map((category,index)=>{const row=node('div','category-legend-row');const swatch=node('i');swatch.style.background=colors[index%colors.length];const name=node('span','category-legend-name',category.name);const amount=node('strong','',money(category.amount));const share=node('small','',`${(category.amount/summary.expenses*100).toFixed(1)}%`);row.append(swatch,name,amount,share);return row;}));
     if(!summary.categories.length)$('dashboard-category-legend').append(node('div','dashboard-no-data','Sin gastos en este período'));
   }
-  function renderDashboard(){
-    const years=[...new Set([localDate().slice(0,4),year,...state.transactions.map(item=>item.date.slice(0,4))])].sort((a,b)=>Number(a)-Number(b));
+  let reportTicket=0;
+  async function renderDashboard(){
+    const ticket=++reportTicket;let report=null;
+    if(repo){try{report=await repo.report(year,month);if(ticket!==reportTicket)return;}catch{toast?.('No se pudo cargar el resumen financiero.');return;}}
+    const years=[...new Set([localDate().slice(0,4),year,...(report?report.yearly.map(item=>String(item.year)):state.transactions.map(item=>item.date.slice(0,4)))])].sort((a,b)=>Number(a)-Number(b));
     $('dashboard-year').replaceChildren(...[...years].reverse().map(value=>new Option(value,value)));$('dashboard-year').value=year;$('dashboard-month').value=month;
-    const summary=periodSummary(state.transactions,year,month);const period=month==='all'?year:`${months[Number(month)-1]} ${year}`;
+    const summary=report?report.summary:periodSummary(state.transactions,year,month);const period=month==='all'?year:`${months[Number(month)-1]} ${year}`;
     $('dashboard-income').textContent=money(summary.income);$('dashboard-expenses').textContent=money(summary.expenses);$('dashboard-net').textContent=money(summary.net);$('dashboard-net').classList.toggle('negative',summary.net<0);$('dashboard-transaction-count').textContent=`${summary.count} ${summary.count===1?'movimiento':'movimientos'}`;
     document.querySelectorAll('.dashboard-period').forEach(el=>el.textContent=period);$('dashboard-category-period').textContent=period;$('dashboard-bars-title').textContent=mode==='month'?'Ingresos y gastos por mes':'Ingresos y gastos por año';$('dashboard-bars-period').textContent=mode==='month'?year:'';
     document.querySelectorAll('[data-chart-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.chartMode===mode)));
-    drawBars(chartPeriods(state.transactions,mode,year,years));drawCategories(summary);
+    const periods=report?(mode==='month'?months.map((label,index)=>({label:label.slice(0,3),fullLabel:label+' '+year,year,month:String(index+1),income:0,expenses:0,...report.monthly.find(item=>item.month===index+1),month:String(index+1)})):years.map(value=>({label:String(value),fullLabel:String(value),year:value,month:'all',income:0,expenses:0,...report.yearly.find(item=>String(item.year)===String(value))}))):chartPeriods(state.transactions,mode,year,years);
+    drawBars(periods);drawCategories(summary);
   }
   $('dashboard-year').addEventListener('change',()=>selectPeriod($('dashboard-year').value,month));$('dashboard-month').addEventListener('change',()=>selectPeriod(year,$('dashboard-month').value));
   document.querySelectorAll('[data-chart-mode]').forEach(button=>button.addEventListener('click',()=>{mode=button.dataset.chartMode;renderDashboard();}));

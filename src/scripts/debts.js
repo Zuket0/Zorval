@@ -5,7 +5,7 @@ export function isValidDebt(debt) {
   return debt && typeof debt.id==='string' && typeof debt.person==='string' && debt.person.trim().length>0 && ['payable','receivable'].includes(debt.kind) && Number.isSafeInteger(debt.amount) && debt.amount>0 && typeof debt.description==='string' && /^\d{4}-\d{2}-\d{2}$/.test(debt.date);
 }
 export function groupDebts(debts,transactions) {
-  const paid=new Map();
+  const paid=new Map(debts.map(debt=>[debt.id,debt._paid||0]));
   for(const transaction of transactions){
     if(!Array.isArray(transaction.debtAllocations))continue;
     for(const allocation of transaction.debtAllocations){
@@ -35,7 +35,7 @@ export function allocateDebtPayment(group,amount,date) {
 }
 export function removeDebt(debts,transactions,id){
   if(!debts.some(debt=>debt.id===id))throw new Error('La deuda ya no existe.');
-  if(transactions.some(t=>t.debtAllocations?.some(allocation=>allocation.debtId===id)))throw new Error('Esta deuda tiene pagos registrados. Para eliminarla, primero elimina sus pagos desde Transacciones.');
+  if(debts.find(debt=>debt.id===id)?._paid>0||transactions.some(t=>t.debtAllocations?.some(allocation=>allocation.debtId===id)))throw new Error('Esta deuda tiene pagos registrados. Para eliminarla, primero elimina sus pagos desde Transacciones.');
   return debts.filter(debt=>debt.id!==id);
 }
 export function setupDebts({state,money,localDate,save,toast,render,node,icon}) {

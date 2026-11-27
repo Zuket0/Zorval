@@ -21,9 +21,7 @@ Guía completa: [docs/supabase-setup.md](docs/supabase-setup.md).
 
 El login usa Supabase Auth. Los usuarios se crean o invitan desde su panel.
 No hay registro público en Zorval; también debe deshabilitarse en Supabase.
-Cada usuario guarda su espacio financiero en una fila privada de PostgreSQL
-protegida por RLS. El guardado es atómico y usa una revisión para detectar cambios
-de otra sesión. El límite inicial es 8 MB por espacio, incluidas las imágenes de metas.
+La versión relacional separa cuentas, transacciones, deudas, pagos, metas, plantillas\ny simulaciones. Cada fila pertenece a su usuario y las imágenes utilizan Storage privado.\nEl guardado envía solo registros modificados, conserva una revisión para conflictos y\nactualiza conjuntamente los pagos y movimientos. La carga inicial no descarga el historial;\nlas páginas de 15 transacciones y los resúmenes se consultan en PostgreSQL.\n\nMigración de datos existentes: [docs/migracion-relacional.md](docs/migracion-relacional.md).\nLa web conserva compatibilidad con la primera versión del almacenamiento hasta aplicar\nel SQL. El límite de 8 MB correspondía a esa primera versión de un JSON por usuario.
 
 ## Funcionalidad
 

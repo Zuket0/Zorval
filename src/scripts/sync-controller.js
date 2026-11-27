@@ -18,6 +18,7 @@ export function createSyncController({revision, persist, onStatus=()=>{}, onFail
     retry(){failed=false;start();},
     async flush(){if(failed)throw new Error('Hay cambios sin guardar.');start();while(running)await running;if(failed)throw new Error('Hay cambios sin guardar.');},
     get dirty(){return !!pending||!!running;},
-    get revision(){return revision;}
+    get revision(){return revision;},
+    setRevision(value){if(running||pending||failed)throw new Error('Guardado pendiente.');revision=value;}
   };
 }

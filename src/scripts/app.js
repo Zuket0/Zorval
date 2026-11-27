@@ -30,6 +30,7 @@ const money = (cents) => new Intl.NumberFormat('es-PE', { style: 'currency', cur
 const localDate = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 
 const cloud=cloudContext.current;
+const repo=cloud?.relational;
 let state=cloud?normalizeState(cloud.state):emptyState();
 
 let storageAvailable = true;
@@ -74,7 +75,7 @@ let toastTimer;
 
 function toast(message) { $('toast').textContent = message; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 4000); }
 
-const persistence=cloud?setupCloudPersistence({context:cloud,getState:()=>state,toast}):null;
+const persistence=cloud?setupCloudPersistence({context:cloud,getState:()=>state,toast,onRefresh:next=>{for(const key of Object.keys(state))delete state[key];Object.assign(state,next);render();}}):null;
 function save() { if(persistence)return persistence.save();try { localStorage.setItem(key, JSON.stringify(state)); return true; } catch { toast('No se pudo guardar. Conserva esta pestaña abierta; los cambios están solo en memoria.'); return false; } }
 
 function node(tag, className, text) { const el = document.createElement(tag); if(className) el.className=className; if(text !== undefined) el.textContent=text; return el; }
@@ -139,7 +140,7 @@ function accountCard(account,position=null){
 
 }
 
-function balance(account) { return account.initial + state.transactions.filter(t => t.account === account.id).reduce((sum,t) => sum + (t.type === 'income' ? t.amount : -t.amount),0); }
+function balance(account) { return account.initial + (repo?.ledger.netByAccount[account.id]||0) + state.transactions.filter(t => t.account === account.id).reduce((sum,t) => sum + (t.type === 'income' ? t.amount : -t.amount),0); }
 
 function categoriesFor(kind) { return kind === 'income' ? ['Trabajo','Trabajo independiente','Venta','Devolución','Cobro de deuda','Otros ingresos'] : ['Alimentación','Transporte','Hogar','Servicios','Educación','Suscripciones','Salud','Entretenimiento','Pago de deuda','Otros gastos']; }
 
@@ -157,7 +158,7 @@ function render() {
 
   const month=localDate().slice(0,7);
 
-  for(const kind of ['income','expense']) $(kind === 'income' ? 'income' : 'expenses').textContent=money(state.transactions.filter(t=>t.type===kind && t.date.startsWith(month)).reduce((sum,t)=>sum+t.amount,0));
+  for(const kind of ['income','expense']) $(kind === 'income' ? 'income' : 'expenses').textContent=money((repo?.ledger.monthly.find(row=>row.month===month&&row.type===kind)?.amount||0)+state.transactions.filter(t=>t.type===kind && t.date.startsWith(month)).reduce((sum,t)=>sum+t.amount,0));
 
   $('accounts').replaceChildren(...state.accounts.map(account=>accountCard(account)));
 
@@ -179,6 +180,7 @@ function render() {
 
 }
 
+let historyTicket=0,historyCache=null;
 function renderHistory() {
 
   transactionOrder.cancel();
@@ -189,21 +191,40 @@ function renderHistory() {
 
   const search=$('search').value.trim().toLocaleLowerCase('es'); const filter=$('filter').value;
 
+  if(repo){
+    const key=JSON.stringify([repo.revision,currentPage,search,filter]);
+    if(historyCache?.key===key){drawHistory(historyCache.rows,historyCache.total,true);return;}
+    const ticket=++historyTicket;
+    $('history-count').textContent='Cargando movimientos…';
+    repo.history(currentPage,pageSize,search,filter).then(result=>{
+      if(ticket!==historyTicket)return;
+      currentPage=result.page;historyCache={key:JSON.stringify([repo.revision,currentPage,search,filter]),rows:result.rows,total:result.total};
+      drawHistory(result.rows,result.total,true);
+    }).catch(()=>{
+      if(ticket!==historyTicket)return;
+      const row=node('tr'),cell=node('td','empty'),retry=node('button','secondary-button','Reintentar');cell.colSpan=4;
+      retry.addEventListener('click',()=>renderHistory());cell.append(node('strong','','No se pudo cargar el historial.'),retry);row.append(cell);$('history').replaceChildren(row);$('history-count').textContent='';
+    });
+    return;
+  }
   const rows=orderedTransactions(state.transactions,state.transactionOrder).filter(t=>{const a=state.accounts.find(a=>a.id===t.account);return (filter==='all'||filter===t.type) && `${t.description} ${t.category} ${a?.name}`.toLocaleLowerCase('es').includes(search);});
 
-  const totalPages=Math.max(1,Math.ceil(rows.length/pageSize));
+  drawHistory(rows,rows.length,false);
+}
+function drawHistory(rows,total,remote){
+  const totalPages=Math.max(1,Math.ceil(total/pageSize));
 
   currentPage=Math.min(currentPage,totalPages);
 
   const start=(currentPage-1)*pageSize;
 
-  const visibleRows=rows.slice(start,start+pageSize);
+  const visibleRows=remote?rows:rows.slice(start,start+pageSize);
 
   $('history').replaceChildren(...visibleRows.map(t=>{ const tr=node('tr');tr.dataset.transactionId=t.id;tr.dataset.date=t.date;const movement=node('td');const cell=node('div','transaction-cell');const movementIcon=node('span',`transaction-icon ${t.type==='expense'?'out':''}`);movementIcon.append(icon(t.type==='income'?'income':'expense'));if(orderEditing){const handle=node('button','transaction-grip');handle.type='button';handle.append(icon('grip'));handle.setAttribute('aria-label',`Mover transacción ${t.description||t.category}`);cell.append(handle);transactionOrder.bind(handle,tr,t);}cell.append(movementIcon);const details=node('div');details.append(node('strong','',t.description||t.category),node('small','',`${t.category} · ${new Intl.DateTimeFormat('es-PE',{day:'numeric',month:'short'}).format(new Date(t.date+'T12:00:00'))}`));cell.append(details);movement.append(cell);const action=node('td');const del=node('button','delete-button');del.append(icon('trash'));del.title='Eliminar movimiento';del.setAttribute('aria-label',`Eliminar ${t.description||t.category}`);del.addEventListener('click',()=>{pendingDeletion=t.id;$('delete-transaction-description').textContent=t.debtAllocations?'¿Estás seguro de eliminar este pago? El importe volverá a quedar pendiente en la deuda.':'¿Estás seguro de eliminar este registro?';$('delete-transaction-dialog').showModal();});action.append(del);tr.append(movement,node('td','account-tag',state.accounts.find(a=>a.id===t.account)?.name||''),node('td',`money ${t.type==='expense'?'out':''}`,`${t.type==='income'?'+':'−'} ${money(t.amount)}`),action);return tr;}));
 
-  if(!rows.length){const row=node('tr');const cell=node('td','empty');cell.colSpan=4;cell.append(node('strong','',state.transactions.length?'Sin coincidencias':'Sin transacciones'));row.append(cell);$('history').append(row);}
+  if(!rows.length){const row=node('tr');const cell=node('td','empty');cell.colSpan=4;cell.append(node('strong','',(repo?.ledger.transactionCount||state.transactions.length)?'Sin coincidencias':'Sin transacciones'));row.append(cell);$('history').append(row);}
 
-  $('history-count').textContent=rows.length ? `${start+1}–${start+visibleRows.length} de ${rows.length} movimientos` : '0 movimientos';
+  $('history-count').textContent=rows.length ? `${start+1}–${start+visibleRows.length} de ${total} movimientos` : '0 movimientos';
 
   const pagination=$('pagination');
 
@@ -229,7 +250,8 @@ function renderHistory() {
 
 }
 
-function moveTransaction(id,targetId,after=false){
+async function moveTransaction(id,targetId,after=false){
+  if(repo){if(await persistence.execute({reorder:[{id,target:targetId,after}]}))toast('Orden actualizado.');return;}
 
   const previous=state.transactionOrder;
 
@@ -261,9 +283,10 @@ $('enable-transaction-order').addEventListener('click',()=>{orderEditing=true;$(
 
 $('cancel-transaction-delete').addEventListener('click',()=>$('delete-transaction-dialog').close());
 
-$('confirm-transaction-delete').addEventListener('click',()=>{
+$('confirm-transaction-delete').addEventListener('click',async()=>{
 
   if(!pendingDeletion)return;
+  if(repo){if(await persistence.execute({transactions:{delete:[pendingDeletion]}})){$('delete-transaction-dialog').close();toast('Movimiento eliminado.');}return;}
 
   const previous=state.transactions;
 
@@ -285,7 +308,8 @@ document.querySelectorAll('[data-type]').forEach(button=>button.addEventListener
 
 $('movement-form').addEventListener('submit',event=>{event.preventDefault();const amount=Math.round(Number($('amount').value)*100);if(!Number.isSafeInteger(amount)||amount<=0||!state.accounts.some(a=>a.id===$('account').value))return;state.transactions.push({id:crypto.randomUUID(),type,amount,date:$('date').value,account:$('account').value,category:$('category').value,description:$('description').value.trim(),created:Date.now()});currentPage=1;const saved=save();$('amount').value='';$('description').value='';render();if(saved)toast('Movimiento registrado.');});
 
-$('search').addEventListener('input',()=>{currentPage=1;renderHistory();});$('filter').addEventListener('change',()=>{currentPage=1;renderHistory();});
+let historySearchTimer;
+$('search').addEventListener('input',()=>{currentPage=1;clearTimeout(historySearchTimer);if(repo)historySearchTimer=setTimeout(renderHistory,180);else renderHistory();});$('filter').addEventListener('change',()=>{currentPage=1;renderHistory();});
 
 function openAccountDialog(account=null){
 
@@ -371,7 +395,7 @@ function navigate(page){const changed=$('breadcrumb').textContent!==page;if(chan
 
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));$('back').addEventListener('click',()=>navigate('Transacciones'));
 
-$('export').addEventListener('click',()=>{if(!state.transactions.length){toast('Registra un movimiento antes de exportar.');return;}const quote=v=>'"'+String(v).replace(/^[=+@\-\t\r]/,"' $&").replaceAll('"','""')+'"';const rows=[['Fecha','Tipo','Cuenta','Categoría','Descripción','Monto PEN'],...state.transactions.map(t=>[t.date,t.type==='income'?'Ingreso':'Gasto',state.accounts.find(a=>a.id===t.account)?.name,t.category,t.description,((t.type==='income'?1:-1)*t.amount/100).toFixed(2)])];const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(row=>row.map(quote).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8;'}));const a=node('a');a.href=url;a.download=`zorval-movimientos-${localDate()}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+$('export').addEventListener('click',async()=>{try{const all=repo?await repo.export(false):state;if(!all.transactions.length){toast('Registra un movimiento antes de exportar.');return;}const quote=v=>'"'+String(v).replace(/^[=+@\-\t\r]/,"' $&").replaceAll('"','""')+'"';const rows=[['Fecha','Tipo','Cuenta','Categoría','Descripción','Monto PEN'],...all.transactions.map(t=>[t.date,t.type==='income'?'Ingreso':'Gasto',state.accounts.find(a=>a.id===t.account)?.name,t.category,t.description,((t.type==='income'?1:-1)*t.amount/100).toFixed(2)])];const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(row=>row.map(quote).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8;'}));const a=node('a');a.href=url;a.download=`zorval-movimientos-${localDate()}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch{toast('No se pudo exportar el historial.');}});
 
 fixedController=setupFixedMovements({state,money,localDate,save,toast,render,navigate,node,icon,categoriesFor,onRecorded:()=>{currentPage=1;$('search').value='';$('filter').value='all';}});
 
@@ -381,7 +405,7 @@ simulationController=setupSimulation({state,money,getBalance:()=>state.accounts.
 
 goalsController=setupGoals({state,money,getBalance:()=>state.accounts.reduce((sum,account)=>sum+balance(account),0),save,toast,render,node,icon});
 
-dashboardController=setupDashboard({state,money,localDate,node});
+dashboardController=setupDashboard({state,money,localDate,node,repo,toast});
 
 categories();render();navigate('Dashboard');if(!storageAvailable)toast('No se pudieron recuperar los datos locales. El guardado puede no estar disponible.');
 
@@ -398,13 +422,19 @@ setupDatePickers();
 
 setupMobileNavigation();
 setupProfile({context:cloud,toast});
+if(repo){
+  const refreshGoalImages=()=>{if(!document.hidden)repo.refreshImages(state).then(()=>goalsController.render()).catch(()=>{});};
+  setInterval(refreshGoalImages,1200000);
+  document.addEventListener('visibilitychange',refreshGoalImages);
+}
 
 
-setupLocalImport({getState:()=>state,replaceState:value=>{
+setupLocalImport({getState:()=>state,exportState:repo?()=>repo.export():null,applyPending:repo?value=>{if(value.revision!==repo.revision){toast('El respaldo corresponde a otra versión. Conserva el archivo para revisar los cambios sin sobrescribir datos recientes.');return false;}return persistence.execute(value.changes,!!value.replacement);}:null,replaceState:async value=>{
+  if(repo)return persistence.replace(normalizeState(value));
   const previous=structuredClone(state),next=normalizeState(value);
   // Controllers retain a reference to this object, so replace its contents in place.
   for(const key of Object.keys(state))delete state[key];
   Object.assign(state,next);
-  if(!save()){for(const key of Object.keys(state))delete state[key];Object.assign(state,previous);}
-  currentPage=1;render();
+  const saved=save();if(!saved){for(const key of Object.keys(state))delete state[key];Object.assign(state,previous);}
+  currentPage=1;render();return saved;
 }});
