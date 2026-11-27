@@ -21,7 +21,15 @@ Guía completa: [docs/supabase-setup.md](docs/supabase-setup.md).
 
 El login usa Supabase Auth. Los usuarios se crean o invitan desde su panel.
 No hay registro público en Zorval; también debe deshabilitarse en Supabase.
-La versión relacional separa cuentas, transacciones, deudas, pagos, metas, plantillas\ny simulaciones. Cada fila pertenece a su usuario y las imágenes utilizan Storage privado.\nEl guardado envía solo registros modificados, conserva una revisión para conflictos y\nactualiza conjuntamente los pagos y movimientos. La carga inicial no descarga el historial;\nlas páginas de 15 transacciones y los resúmenes se consultan en PostgreSQL.\n\nMigración de datos existentes: [docs/migracion-relacional.md](docs/migracion-relacional.md).\nLa web conserva compatibilidad con la primera versión del almacenamiento hasta aplicar\nel SQL. El límite de 8 MB correspondía a esa primera versión de un JSON por usuario.
+La versión relacional separa cuentas, transacciones, deudas, pagos, metas, plantillas
+y simulaciones. Cada fila pertenece a su usuario y las imágenes utilizan Storage privado.
+El guardado envía solo registros modificados, conserva una revisión para conflictos y
+actualiza conjuntamente los pagos y movimientos. La carga inicial no descarga el historial;
+las páginas de 15 transacciones y los resúmenes se consultan en PostgreSQL.
+
+Migración de datos existentes: [docs/migracion-relacional.md](docs/migracion-relacional.md).
+La web conserva compatibilidad con la primera versión del almacenamiento hasta aplicar
+el SQL. El límite de 8 MB correspondía a esa primera versión de un JSON por usuario.
 
 ## Funcionalidad
 

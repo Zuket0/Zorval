@@ -1,4 +1,8 @@
-# Activar Supabase en Zorval\n\nEsta guía describe la instalación inicial. Para mejorar una instalación existente a tablas\nseparadas, continuar con [migracion-relacional.md](migracion-relacional.md).\nPrimero se instala la migración 001 y luego el SQL de actualización. No repetir la 001.
+# Activar Supabase en Zorval
+
+Esta guía describe la instalación inicial. Para mejorar una instalación existente a tablas
+separadas, continuar con [migracion-relacional.md](migracion-relacional.md).
+Primero se instala la migración 001 y luego el SQL de actualización. No repetir la 001.
 
 Proyecto: `https://dilydtmrabprtnsxibcg.supabase.co`.
 Web: `https://zorval.vercel.app`.
