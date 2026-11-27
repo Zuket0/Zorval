@@ -1,3 +1,7 @@
+import { cloudContext } from './cloud-context.js';
+import { emptyState, normalizeState } from './finance-state.js';
+import { setupCloudPersistence } from './cloud-persistence.js';
+import { setupLocalImport } from './import-local.js';
 import { setupMobileNavigation } from './mobile-navigation.js';
 import { setupDatePickers } from './date-picker.js';
 import { setupTransactionOrder, orderedTransactions, reorderTransactions } from './transaction-order.js';
@@ -24,11 +28,12 @@ const money = (cents) => new Intl.NumberFormat('es-PE', { style: 'currency', cur
 
 const localDate = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 
-let state = { accounts: [{ id: 'cash', name: 'Efectivo', kind: 'cash', initial: 0 }], transactions: [] };
+const cloud=cloudContext.current;
+let state=cloud?normalizeState(cloud.state):emptyState();
 
 let storageAvailable = true;
 
-try { const saved = JSON.parse(localStorage.getItem(key)); if (saved && Array.isArray(saved.accounts) && Array.isArray(saved.transactions) && saved.accounts.every(a => typeof a.id === 'string' && typeof a.name === 'string' && Number.isSafeInteger(a.initial) && a.initial >= 0) && saved.transactions.every(t => typeof t.id === 'string' && saved.accounts.some(a => a.id === t.account) && ['income','expense'].includes(t.type) && Number.isSafeInteger(t.amount) && t.amount > 0 && /^\d{4}-\d{2}-\d{2}$/.test(t.date) && typeof t.category === 'string' && typeof t.description === 'string')) state = saved; } catch { storageAvailable = false; }
+if(!cloud) try { const saved = JSON.parse(localStorage.getItem(key)); if (saved && Array.isArray(saved.accounts) && Array.isArray(saved.transactions) && saved.accounts.every(a => typeof a.id === 'string' && typeof a.name === 'string' && Number.isSafeInteger(a.initial) && a.initial >= 0) && saved.transactions.every(t => typeof t.id === 'string' && saved.accounts.some(a => a.id === t.account) && ['income','expense'].includes(t.type) && Number.isSafeInteger(t.amount) && t.amount > 0 && /^\d{4}-\d{2}-\d{2}$/.test(t.date) && typeof t.category === 'string' && typeof t.description === 'string')) state = saved; } catch { storageAvailable = false; }
 
 let type = 'income';
 
@@ -68,7 +73,8 @@ let toastTimer;
 
 function toast(message) { $('toast').textContent = message; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 4000); }
 
-function save() { try { localStorage.setItem(key, JSON.stringify(state)); return true; } catch { toast('No se pudo guardar. Conserva esta pestaña abierta; los cambios están solo en memoria.'); return false; } }
+const persistence=cloud?setupCloudPersistence({context:cloud,getState:()=>state,toast}):null;
+function save() { if(persistence)return persistence.save();try { localStorage.setItem(key, JSON.stringify(state)); return true; } catch { toast('No se pudo guardar. Conserva esta pestaña abierta; los cambios están solo en memoria.'); return false; } }
 
 function node(tag, className, text) { const el = document.createElement(tag); if(className) el.className=className; if(text !== undefined) el.textContent=text; return el; }
 
@@ -385,3 +391,12 @@ setupDatePickers();
 
 setupMobileNavigation();
 
+
+setupLocalImport({getState:()=>state,replaceState:value=>{
+  const previous=structuredClone(state),next=normalizeState(value);
+  // Controllers retain a reference to this object, so replace its contents in place.
+  for(const key of Object.keys(state))delete state[key];
+  Object.assign(state,next);
+  if(!save()){for(const key of Object.keys(state))delete state[key];Object.assign(state,previous);}
+  currentPage=1;render();
+}});
