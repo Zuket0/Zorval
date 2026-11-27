@@ -361,7 +361,13 @@ $('account-form').addEventListener('submit',event=>{
 
 $('account-name').addEventListener('input',()=>$('account-name').setCustomValidity(''));
 
-function navigate(page){const active=page==='Transacciones';const settings=page==='Configuración';const fixed=page==='Movimientos Fijos';const debts=page==='Gestión de Deudas';const simulation=page==='Simulador Futuro';const goals=page==='Mis metas';const dashboard=page==='Dashboard';$('transactions-page').hidden=!active;$('settings-page').hidden=!settings;$('fixed-page').hidden=!fixed;$('debts-page').hidden=!debts;$('simulation-page').hidden=!simulation;$('goals-page').hidden=!goals;$('dashboard-page').hidden=!dashboard;$('shared-balance').hidden=settings;$('pending-page').hidden=active||settings||fixed||debts||simulation||goals||dashboard;$('pending-title').textContent=page;$('breadcrumb').textContent=page;document.title=`${page} · Zorval`;document.querySelectorAll('[data-page]').forEach(b=>{b.classList.toggle('active',b.dataset.page===page);if(b.dataset.page===page)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});}
+let pageTransition=null;
+function navigate(page){const changed=$('breadcrumb').textContent!==page;if(changed){pageTransition?.cancel();pageTransition=null;}const active=page==='Transacciones';const settings=page==='Configuración';const fixed=page==='Movimientos Fijos';const debts=page==='Gestión de Deudas';const simulation=page==='Simulador Futuro';const goals=page==='Mis metas';const dashboard=page==='Dashboard';$('transactions-page').hidden=!active;$('settings-page').hidden=!settings;$('fixed-page').hidden=!fixed;$('debts-page').hidden=!debts;$('simulation-page').hidden=!simulation;$('goals-page').hidden=!goals;$('dashboard-page').hidden=!dashboard;$('shared-balance').hidden=settings;$('pending-page').hidden=active||settings||fixed||debts||simulation||goals||dashboard;$('pending-title').textContent=page;$('breadcrumb').textContent=page;document.title=`${page} · Zorval`;document.querySelectorAll('[data-page]').forEach(b=>{b.classList.toggle('active',b.dataset.page===page);if(b.dataset.page===page)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+  if(changed&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const content=$('main-content').querySelector(':scope > section:not([hidden]):not(#shared-balance)');
+    if(content)pageTransition=content.animate([{opacity:.35,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0)'}],{duration:180,easing:'cubic-bezier(.2,.65,.3,1)'});
+  }
+}
 
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));$('back').addEventListener('click',()=>navigate('Transacciones'));
 

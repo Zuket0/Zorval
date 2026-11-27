@@ -12,7 +12,7 @@ export function setupGoals({state,money,getBalance,save,toast,render,node,icon})
   let editingId=null,image='',imageVersion=0,loading=false;
   const showPreview=()=>{$('goal-image-preview').hidden=!image;if(image)$('goal-preview-img').src=image;else $('goal-preview-img').removeAttribute('src');};
   function open(goal=null){
-    imageVersion++;loading=false;editingId=goal?.id??null;image=goal?.image||'';$('goal-form').reset();$('goal-name').setCustomValidity('');$('goal-url').setCustomValidity('');$('goal-image').setCustomValidity('');$('goal-name').value=goal?.name||'';$('goal-cost').value=goal?(goal.cost/100).toFixed(2):'';$('goal-url').value=goal?.url||'';$('goal-dialog-title').textContent=goal?'Editar meta':'Crear meta';$('save-goal').textContent=goal?'Guardar cambios':'Crear meta';$('save-goal').disabled=false;showPreview();$('goal-dialog').showModal();
+    imageVersion++;loading=false;editingId=goal?.id??null;image=goal?.image||'';$('goal-form').reset();$('goal-name').setCustomValidity('');$('goal-url').setCustomValidity('');$('goal-image').setCustomValidity('');$('goal-name').value=goal?.name||'';$('goal-cost').value=goal?(goal.cost/100).toFixed(2):'';$('goal-url').value=goal?.url||'';$('goal-dialog-title').textContent=goal?'Editar meta':'Crear meta';$('save-goal').textContent=goal?'Guardar cambios':'Guardar meta';$('save-goal').disabled=false;showPreview();$('goal-dialog').showModal();
   }
   function renderGoals(){
     const balance=getBalance();$('goals-count').textContent=state.goals.length;

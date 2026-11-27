@@ -295,3 +295,27 @@ body:not([data-auth-ready])>#main-content,body:not([data-auth-ready])>#sidebar,b
  #profile-form label{max-width:none}
  #save-profile{width:100%}
 }
+
+/* A warmer goal form and a clearly outlined ordering action. */
+#goal-dialog{width:min(490px,calc(100vw - 24px));padding:26px;border:1px solid #dfe7f0;border-radius:18px;box-shadow:0 20px 70px #142c3b24;background:white}
+#goal-dialog .dialog-heading{margin-bottom:23px}
+#goal-dialog .dialog-heading h2{font-size:21px;color:#1d3543}
+#goal-form>label{font-size:15px;color:#647b92;margin-bottom:20px;font-weight:500}
+#goal-form input{margin-top:7px;padding:13px 16px;min-height:47px;border:2px solid #e0e7f0;border-radius:10px;background:#fafbfd;color:#314d62;font-size:15px}
+#goal-form input::placeholder{color:#8193a6}
+#goal-form input:focus{outline:2px solid #0d948822;outline-offset:2px;border-color:#109b91;background:white}
+#goal-form .optional{color:#647b92}
+#goal-form input[type=file]{padding:10px;border:2px dashed #cbd8e7;background:#f7f9fc;font-size:14px;line-height:1.6}
+#goal-form input[type=file]::file-selector-button{border:0;border-radius:8px;padding:8px 12px;margin-right:10px;background:#e2e9f2;color:#263e57;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
+#goal-form input[type=file]::file-selector-button:hover{background:#d4e1ef}
+#save-goal{background:#0d968c;border-radius:10px;min-height:49px;font-size:16px;font-weight:700;box-shadow:0 3px 7px #0d968c26;gap:6px}
+#save-goal:before{content:'★';font-size:19px;line-height:1}
+#save-goal:hover{background:#0a877e;filter:none}
+#goal-dialog[open]{animation:goal-appear .16s ease-out}
+@keyframes goal-appear{from{opacity:.4;transform:translateY(6px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+#edit-transaction-order{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:9px 12px;border:2px solid #0c9e94;border-radius:12px;background:white;color:#0b978d;font-size:14px;font-weight:600;min-height:40px;box-shadow:0 2px 4px #142c3b08}
+#edit-transaction-order:before{content:'↕';font-size:18px;line-height:1}
+#edit-transaction-order:hover{background:#edf9f6;filter:none}
+#edit-transaction-order[aria-pressed=true]{background:#0d968c;border-color:#0d968c;color:white}
+@media(max-width:480px){#goal-dialog{padding:23px 18px}#goal-form input{font-size:16px;padding-inline:12px}#goal-form input[type=file]{font-size:13px;padding:8px}#goal-form input[type=file]::file-selector-button{font-size:13px;padding:8px;margin-right:6px}}
+@media(prefers-reduced-motion:reduce){#goal-dialog[open]{animation:none}}
