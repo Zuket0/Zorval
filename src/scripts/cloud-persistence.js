@@ -14,8 +14,8 @@ export function setupCloudPersistence({context,getState,toast}){
       return data;
     },
     onStatus(status){
-      notice.hidden=false;notice.dataset.status=status;
-      $('sync-message').textContent={saving:'Guardando…',saved:'Guardado en tu cuenta',error:'Cambios pendientes de guardar'}[status];
+      notice.hidden=status!=='error';notice.dataset.status=status;
+      $('sync-message').textContent=status==='error'?'Cambios pendientes de guardar':'';
       $('retry-sync').hidden=status!=='error'||conflict;
       $('download-pending').hidden=status!=='error';$('reload-cloud').hidden=status!=='error';
     },

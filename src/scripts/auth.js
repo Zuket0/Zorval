@@ -1,6 +1,7 @@
 import {createClient} from '@supabase/supabase-js';
 import {cloudContext} from './cloud-context.js';
 import {normalizeState} from './finance-state.js';
+import {profileDisplayName} from './profile.js';
 
 const $=id=>document.getElementById(id);
 const url=import.meta.env.PUBLIC_SUPABASE_URL;
@@ -37,7 +38,7 @@ async function launch(session){
     activeUser=data.user.id;
     await import('./app.js');
     started=true;$('auth-gate').hidden=true;document.body.setAttribute('data-auth-ready','');
-    $('profile-name').textContent=data.user.email||'Mi cuenta';$('profile-mode').textContent='Cuenta personal';
+    $('profile-name').textContent=profileDisplayName(data.user);$('profile-mode').textContent='Cuenta personal';
     $('logout').hidden=false;
   }catch(error){
     message(error?.code==='42P01'||error?.code==='PGRST205'?'Falta crear las tablas de Zorval en Supabase. Ejecuta la migración SQL y reintenta.':'No se pudieron cargar tus datos. Comprueba la conexión y la configuración de Supabase.',true);

@@ -1,4 +1,5 @@
 import { cloudContext } from './cloud-context.js';
+import { setupProfile } from './profile.js';
 import { emptyState, normalizeState } from './finance-state.js';
 import { setupCloudPersistence } from './cloud-persistence.js';
 import { setupLocalImport } from './import-local.js';
@@ -390,6 +391,7 @@ $('account-kind').addEventListener('change',()=>{$('bank-field').hidden=$('accou
 setupDatePickers();
 
 setupMobileNavigation();
+setupProfile({context:cloud,toast});
 
 
 setupLocalImport({getState:()=>state,replaceState:value=>{
