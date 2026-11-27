@@ -1,0 +1,26 @@
+export const paths = {
+  external: '<path d="M14 3h7v7m0-7L10 14M10 3H4a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-6"/>',
+  grip: '<circle cx="9" cy="5" r="1" fill="currentColor"/><circle cx="15" cy="5" r="1" fill="currentColor"/><circle cx="9" cy="12" r="1" fill="currentColor"/><circle cx="15" cy="12" r="1" fill="currentColor"/><circle cx="9" cy="19" r="1" fill="currentColor"/><circle cx="15" cy="19" r="1" fill="currentColor"/>',
+  info: '<path d="M12 11v7m-2-7h2m-2 7h4"/><circle cx="12" cy="6" r="1" fill="currentColor" stroke="none"/>',
+  medal: '<path d="m8 10-3-7h5l2 4 2-4h5l-3 7"/><circle cx="12" cy="15" r="7"/><circle cx="12" cy="15" r="3.5"/>',
+  dashboard: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  transactions: '<path d="M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4"/>',
+  repeat: '<path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4m14-1v2a3 3 0 0 1-3 3H3"/>',
+  debt: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18m-13 5h3"/>',
+  future: '<path d="M3 3v18h18M6 16l5-5 4 3 6-8m-5 0h5v5"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  settings: '<path d="m9 3-.6 2.1-1.7 1-2.1-.5-2 3.4 1.5 1.6v2l-1.5 1.6 2 3.4 2.1-.5 1.7 1L9 21h4l.6-2.1 1.7-1 2.1.5 2-3.4-1.5-1.6v-2L19.4 9l-2-3.4-2.1.5-1.7-1L13 3Z"/><circle cx="11" cy="12" r="3"/>',
+  spark: '<path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z"/>',
+  wallet: '<path d="M20 8V6a2 2 0 0 0-2-2H6a3 3 0 0 0 0 6h14v10H6a3 3 0 0 1-3-3V7m17 6h-5v4h5"/>',
+  income: '<path d="M12 3v12m-4-4 4 4 4-4M4 14v6h16v-6"/>',
+  expense: '<path d="M12 15V3m-4 4 4-4 4 4M4 14v6h16v-6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  edit: '<path d="m16 4 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15Z"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
+  download: '<path d="M13 3H5v18h14V9l-6-6Zm0 0v6h6M8 13h8m-8 4h5"/>',
+  close: '<path d="m6 6 12 12M6 18 18 6"/>',
+  trash: '<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>',
+  bank: '<path d="m3 8 9-5 9 5H3Zm0 13h18M5 11v7m7-7v7m7-7v7"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>'
+};
+export function iconMarkup(name) { return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.wallet}</svg>`; }

@@ -1,0 +1,5 @@
+---
+import { iconMarkup } from '../scripts/icons.js';
+const { name } = Astro.props;
+---
+<Fragment set:html={iconMarkup(name)} />
