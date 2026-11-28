@@ -2,6 +2,7 @@ import { cloudContext } from './cloud-context.js';
 import { setupProfile } from './profile.js';
 import { emptyState, normalizeState } from './finance-state.js';
 import { setupCloudPersistence } from './cloud-persistence.js';
+import {setupTransactionEditor} from './edit-transaction.js';
 import {setupLiveWorkspace} from './live-workspace.js';
 import { setupLocalImport } from './import-local.js';
 import { setupMobileNavigation } from './mobile-navigation.js';
@@ -77,6 +78,14 @@ let toastTimer;
 function toast(message) { $('toast').textContent = message; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 4000); }
 
 const persistence=cloud?setupCloudPersistence({context:cloud,getState:()=>state,toast,onRefresh:next=>{for(const key of Object.keys(state))delete state[key];Object.assign(state,next);render();}}):null;
+const transactionEditor=setupTransactionEditor({categoriesFor,toast,onSave:async labels=>{
+  if(repo)return persistence.execute({transactionMetadata:[labels]});
+  const affected=state.transactions.filter(t=>t.id===labels.id||(state.transactions.find(t=>t.id===labels.id)?.transferGroup&&t.transferGroup===state.transactions.find(t=>t.id===labels.id).transferGroup));
+  const before=affected.map(t=>({item:t,description:t.description,category:t.category}));
+  for(const t of affected){t.description=labels.description;t.category=labels.category;}
+  if(!save()){for(const entry of before){entry.item.description=entry.description;entry.item.category=entry.category;}return false;}
+  render();return true;
+}});
 function save() { if(persistence)return persistence.save();try { localStorage.setItem(key, JSON.stringify(state)); return true; } catch { toast('No se pudo guardar. Conserva esta pestaña abierta; los cambios están solo en memoria.'); return false; } }
 
 function node(tag, className, text) { const el = document.createElement(tag); if(className) el.className=className; if(text !== undefined) el.textContent=text; return el; }
@@ -221,7 +230,7 @@ function drawHistory(rows,total,remote){
 
   const visibleRows=remote?rows:rows.slice(start,start+pageSize);
 
-  $('history').replaceChildren(...visibleRows.map(t=>{ const tr=node('tr');tr.dataset.transactionId=t.id;tr.dataset.date=t.date;const movement=node('td');const cell=node('div','transaction-cell');const movementIcon=node('span',`transaction-icon ${t.type==='expense'&&!t.transferTo?'out':''}`);movementIcon.append(icon(t.type==='income'?'income':'expense'));if(orderEditing){const handle=node('button','transaction-grip');handle.type='button';handle.append(icon('grip'));handle.setAttribute('aria-label',`Mover transacción ${t.description||t.category}`);cell.append(handle);transactionOrder.bind(handle,tr,t);}cell.append(movementIcon);const details=node('div');details.append(node('strong','',t.description||t.category),node('small','',`${t.category} · ${new Intl.DateTimeFormat('es-PE',{day:'numeric',month:'short'}).format(new Date(t.date+'T12:00:00'))}`));cell.append(details);movement.append(cell);const action=node('td');const del=node('button','delete-button');del.append(icon('trash'));del.title='Eliminar movimiento';del.setAttribute('aria-label',`Eliminar ${t.description||t.category}`);del.addEventListener('click',()=>{pendingDeletion=t.id;$('delete-transaction-description').textContent=t.debtAllocations?'¿Estás seguro de eliminar este pago? El importe volverá a quedar pendiente en la deuda.':'¿Estás seguro de eliminar este registro?';$('delete-transaction-dialog').showModal();});action.append(del);tr.append(movement,node('td','account-tag',t.transferTo?`${state.accounts.find(a=>a.id===t.account)?.name||''} → ${state.accounts.find(a=>a.id===t.transferTo)?.name||''}`:(state.accounts.find(a=>a.id===t.account)?.name||'')),node('td',`money ${t.type==='expense'&&!t.transferTo?'out':''}`,`${t.transferTo?'↔':t.type==='income'?'+':'−'} ${money(t.amount)}`),action);return tr;}));
+  $('history').replaceChildren(...visibleRows.map(t=>{ const tr=node('tr');tr.dataset.transactionId=t.id;tr.dataset.date=t.date;const movement=node('td');const cell=node('div','transaction-cell');const movementIcon=node('span',`transaction-icon ${t.type==='expense'&&!t.transferTo?'out':''}`);movementIcon.append(icon(t.type==='income'?'income':'expense'));if(orderEditing){const handle=node('button','transaction-grip');handle.type='button';handle.append(icon('grip'));handle.setAttribute('aria-label',`Mover transacción ${t.description||t.category}`);cell.append(handle);transactionOrder.bind(handle,tr,t);}cell.append(movementIcon);const details=node('div');details.append(node('strong','',t.description||t.category),node('small','',`${t.category} · ${new Intl.DateTimeFormat('es-PE',{day:'numeric',month:'short'}).format(new Date(t.date+'T12:00:00'))}`));cell.append(details);movement.append(cell);const action=node('td');const del=node('button','delete-button');del.append(icon('trash'));del.title='Eliminar movimiento';del.setAttribute('aria-label',`Eliminar ${t.description||t.category}`);del.addEventListener('click',()=>{pendingDeletion=t.id;$('delete-transaction-description').textContent=t.debtAllocations?'¿Estás seguro de eliminar este pago? El importe volverá a quedar pendiente en la deuda.':'¿Estás seguro de eliminar este registro?';$('delete-transaction-dialog').showModal();});const actions=node('div','transaction-row-actions');const edit=node('button','icon-button');edit.type='button';edit.append(icon('edit'));edit.title='Editar movimiento';edit.setAttribute('aria-label',`Editar ${t.description||t.category}`);edit.addEventListener('click',()=>transactionEditor.open(t));actions.append(edit,del);action.append(actions);tr.append(movement,node('td','account-tag',t.transferTo?`${state.accounts.find(a=>a.id===t.account)?.name||''} → ${state.accounts.find(a=>a.id===t.transferTo)?.name||''}`:(state.accounts.find(a=>a.id===t.account)?.name||'')),node('td',`money ${t.type==='expense'&&!t.transferTo?'out':''}`,`${t.transferTo?'↔':t.type==='income'?'+':'−'} ${money(t.amount)}`),action);return tr;}));
 
   if(!rows.length){const row=node('tr');const cell=node('td','empty');cell.colSpan=4;cell.append(node('strong','',(repo?.ledger.transactionCount||state.transactions.length)?'Sin coincidencias':'Sin transacciones'));row.append(cell);$('history').append(row);}
 

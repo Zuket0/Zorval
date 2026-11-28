@@ -1,0 +1,4 @@
+.transaction-edit-dialog{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 40px);overflow-y:auto}
+.transaction-edit-dialog form{display:grid;gap:18px}.transaction-edit-dialog .dialog-heading{margin-bottom:0}.transaction-edit-dialog label{display:grid;gap:8px;font-size:15px}.transaction-edit-dialog input,.transaction-edit-dialog select{width:100%;min-width:0;font-size:16px}.transaction-edit-dialog .primary-button{width:100%;margin-top:4px}
+.transaction-row-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px;min-width:0}.transaction-row-actions .icon-button,.transaction-row-actions .delete-button{flex:0 0 30px;width:30px;height:32px;min-width:0;padding:5px}.transaction-row-actions .icon{width:16px;height:16px}
+@media(max-width:480px){.transaction-row-actions{gap:0}.transaction-row-actions .icon-button,.transaction-row-actions .delete-button{flex-basis:22px;width:22px;height:26px;padding:3px}}

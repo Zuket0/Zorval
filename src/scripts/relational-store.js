@@ -86,7 +86,14 @@ export function createRelationalStore(client,user,initial){
    receive(structuredClone(baseline));return revision;
   },
   async persist(snapshot,expected){const patch=stateDelta(baseline,snapshot);if(!Object.keys(patch).length)return expected;return commit(patch,expected);},
-  command(changes,expected){return commit(changes,expected);},
+  async command(changes,expected){
+   if(changes.transactionMetadata){
+    if(Object.keys(changes).length!==1||changes.transactionMetadata.length!==1)throw new Error('Invalid metadata edit');
+    const {id,description,category}=changes.transactionMetadata[0];
+    await rpc('finance_edit_transaction_v1',{p_id:id,p_description:description,p_category:category,p_revision:expected});return reload();
+   }
+   return commit(changes,expected);
+  },
   async replace(state,expected){
    const prepared=await prepareChanges(Object.fromEntries(collections.map(key=>[key,{upsert:(state[key]||[]).map((value,index)=>recordForWire(value,index,key))}])));
    const snapshot=Object.fromEntries(collections.map(key=>[key,(prepared[key]?.upsert||[]).map(({_position,...value})=>value)]));snapshot.transactionOrder=state.transactionOrder||[];
