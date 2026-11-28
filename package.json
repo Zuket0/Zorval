@@ -11,7 +11,9 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
-    "astro": "^7.4.13"
+    "astro": "^7.4.13",
+    "html-to-text": "^10.0.1",
+    "resend": "^6.41.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.0"
