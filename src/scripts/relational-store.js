@@ -89,8 +89,8 @@ export function createRelationalStore(client,user,initial){
   async command(changes,expected){
    if(changes.transactionMetadata){
     if(Object.keys(changes).length!==1||changes.transactionMetadata.length!==1)throw new Error('Invalid metadata edit');
-    const {id,description,category}=changes.transactionMetadata[0];
-    await rpc('finance_edit_transaction_v1',{p_id:id,p_description:description,p_category:category,p_revision:expected});return reload();
+    const {id,description,category,financialClass}=changes.transactionMetadata[0];
+    await rpc(financialClass===undefined?'finance_edit_transaction_v1':'finance_edit_transaction_v2',{p_id:id,p_description:description,p_category:category,p_revision:expected,...(financialClass===undefined?{}:{p_financial_class:financialClass})});return reload();
    }
    return commit(changes,expected);
   },

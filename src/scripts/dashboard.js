@@ -1,8 +1,9 @@
+import {countsInReports} from './financial-class.js';
 const $=id=>document.getElementById(id);
 const months=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const colors=['#19846a','#4c9dca','#d4a15b','#8e80b8','#cf7883','#67aaa0','#a5b966','#b88f72','#6b84a6','#cb985b','#847891','#659261'];
 export function periodSummary(transactions,year,month='all'){
-  const filtered=transactions.filter(item=>item.date.slice(0,4)===String(year) && (month==='all'||Number(item.date.slice(5,7))===Number(month)));
+  const filtered=transactions.filter(item=>countsInReports(item) && item.date.slice(0,4)===String(year) && (month==='all'||Number(item.date.slice(5,7))===Number(month)));
   let income=0,expenses=0;const categories=new Map();
   for(const item of filtered){if(item.type==='income')income+=item.amount;else{expenses+=item.amount;const name=item.category?.trim()||'Sin categoría';categories.set(name,(categories.get(name)||0)+item.amount);}}
   return {income,expenses,net:income-expenses,count:filtered.length,categories:[...categories].map(([name,amount])=>({name,amount})).sort((a,b)=>b.amount-a.amount||a.name.localeCompare(b.name,'es'))};

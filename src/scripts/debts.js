@@ -74,13 +74,14 @@ export function setupDebts({state,money,localDate,save,toast,render,node,icon}) 
     const group=groups().find(item=>item.key===paymentKey);if(!group)return;
     const available=group.debts.filter(debt=>debt.date<=$('debt-payment-date').value).reduce((sum,debt)=>sum+debt.pending,0);
     $('debt-payment-amount').max=(available/100).toFixed(2);$('debt-payment-amount').setCustomValidity('');
-    $('debt-payment-availability').textContent=`Pendiente para la fecha elegida: ${money(available)}`;
+    const amount=Math.round(Number($('debt-payment-amount').value)*100);
+    $('debt-payment-availability').textContent=amount>0&&amount<=available?`Después del abono quedará: ${money(group.pending-amount)}`:`Disponible para abonar en esta fecha: ${money(available)}`;
   }
   function openPayment(group){
     paymentKey=group.key;$('debt-payment-form').reset();$('debt-payment-amount').setCustomValidity('');
-    $('debt-payment-title').textContent=group.kind==='receivable'?'Registrar cobro':'Registrar pago';
+    $('debt-payment-title').textContent=group.kind==='receivable'?'Registrar abono recibido':'Abonar deuda';
     $('debt-payment-person').textContent=`${group.person} · ${group.kind==='receivable'?'Me deben':'Debo'}`;
-    $('debt-payment-pending').textContent=money(group.pending);$('debt-payment-amount').value=(group.pending/100).toFixed(2);
+    $('debt-payment-pending').textContent=money(group.pending);$('debt-payment-amount').value='';$('debt-payment-amount').placeholder='Ej. 300.00';
     $('debt-payment-date').value=localDate();$('debt-payment-date').max=localDate();
     $('debt-payment-account').replaceChildren(new Option('Selecciona la cuenta…',''),...state.accounts.map(account=>new Option(account.name,account.id)));
     updateAvailable();$('debt-payment-dialog').showModal();
@@ -97,7 +98,7 @@ export function setupDebts({state,money,localDate,save,toast,render,node,icon}) 
       const pendingCount=group.debts.filter(debt=>debt.pending>0).length;const count=node('td','debt-count-cell',`${pendingCount} ${pendingCount===1?'pendiente':'pendientes'} / ${group.debts.length}`);
       const pending=node('td',`money ${group.kind==='payable'?'out':''}`,money(group.pending));
       const actions=node('td');const buttons=node('div','debt-row-actions');const details=node('button','secondary-button','Ver deudas');details.setAttribute('aria-label',`Ver deudas de ${group.person} (${group.kind==='payable'?'debo':'me deben'})`);details.addEventListener('click',()=>showDetails(group));buttons.append(details);
-      if(group.pending>0){const pay=node('button','primary-button',group.kind==='receivable'?'Registrar cobro':'Registrar pago');pay.setAttribute('aria-label',`${group.kind==='receivable'?'Registrar cobro de':'Registrar pago a'} ${group.person}`);pay.addEventListener('click',()=>openPayment(group));buttons.append(pay);}
+      if(group.pending>0){const pay=node('button','primary-button',group.kind==='receivable'?'Registrar abono recibido':'Abonar deuda');pay.setAttribute('aria-label',`${group.kind==='receivable'?'Registrar cobro de':'Registrar pago a'} ${group.person}`);pay.addEventListener('click',()=>openPayment(group));buttons.append(pay);}
       actions.append(buttons);row.append(rank,person,count,pending,actions);return row;
     }));
     if(!entries.length){const row=node('tr');const cell=node('td','empty');cell.colSpan=5;cell.append(node('strong','',`Sin deudas en «${activeKind==='payable'?'Debo':'Me deben'}»`));row.append(cell);$('debt-list').append(row);}
@@ -114,7 +115,7 @@ export function setupDebts({state,money,localDate,save,toast,render,node,icon}) 
     const debt={id:crypto.randomUUID(),person:canonical,kind:$('debt-kind').value,amount,description,date:$('debt-date').value,created:Date.now()};if(!isValidDebt(debt))return;
     state.debts.push(debt);const saved=save();$('debt-dialog').close();$('debt-status-filter').value='pending';selectKind(debt.kind);$('debt-search').value='';render();if(saved)toast('Deuda guardada.');
   });
-  $('debt-payment-amount').addEventListener('input',()=>$('debt-payment-amount').setCustomValidity(''));
+  $('debt-payment-amount').addEventListener('input',updateAvailable);
   $('debt-payment-date').addEventListener('input',updateAvailable);
   $('debt-payment-form').addEventListener('submit',event=>{
     event.preventDefault();if(!paymentKey)return;
@@ -122,7 +123,7 @@ export function setupDebts({state,money,localDate,save,toast,render,node,icon}) 
     const amount=Math.round(Number($('debt-payment-amount').value)*100);const date=$('debt-payment-date').value;const account=$('debt-payment-account').value;
     if(!state.accounts.some(item=>item.id===account))return;
     let allocations;try{allocations=allocateDebtPayment(group,amount,date);}catch(error){return fail($('debt-payment-amount'),error.message);}
-    const income=group.kind==='receivable';state.transactions.push({id:crypto.randomUUID(),type:income?'income':'expense',amount,date,account,category:income?'Cobro de deuda':'Pago de deuda',description:`${income?'Cobro de':'Pago a'} ${group.person}`,debtAllocations:allocations,created:Date.now()});
+    const income=group.kind==='receivable';state.transactions.push({id:crypto.randomUUID(),type:income?'income':'expense',amount,date,account,category:income?'Cobro de deuda':'Pago de deuda',description:`${income?'Abono recibido de':'Abono a'} ${group.person}`,debtAllocations:allocations,created:Date.now()});
     paymentKey=null;const saved=save();$('debt-payment-dialog').close();render();if(saved)toast(income?'Cobro registrado.':'Pago registrado.');
   });
   for(const [dialog,button] of [['debt-dialog','close-debt'],['debt-payment-dialog','close-debt-payment'],['debt-detail-dialog','close-debt-detail']])$(button).addEventListener('click',()=>$(dialog).close());

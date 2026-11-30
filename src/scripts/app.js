@@ -1,3 +1,4 @@
+import {countsInReports} from './financial-class.js';
 import { cloudContext } from './cloud-context.js';
 import { setupProfile } from './profile.js';
 import { emptyState, normalizeState } from './finance-state.js';
@@ -81,9 +82,9 @@ const persistence=cloud?setupCloudPersistence({context:cloud,getState:()=>state,
 const transactionEditor=setupTransactionEditor({categoriesFor,toast,onSave:async labels=>{
   if(repo)return persistence.execute({transactionMetadata:[labels]});
   const affected=state.transactions.filter(t=>t.id===labels.id||(state.transactions.find(t=>t.id===labels.id)?.transferGroup&&t.transferGroup===state.transactions.find(t=>t.id===labels.id).transferGroup));
-  const before=affected.map(t=>({item:t,description:t.description,category:t.category}));
-  for(const t of affected){t.description=labels.description;t.category=labels.category;}
-  if(!save()){for(const entry of before){entry.item.description=entry.description;entry.item.category=entry.category;}return false;}
+  const before=affected.map(t=>({item:t,description:t.description,category:t.category,financialClass:t.financialClass}));
+  for(const t of affected){t.description=labels.description;t.category=labels.category;if(labels.financialClass!==undefined)t.financialClass=labels.financialClass;}
+  if(!save()){for(const entry of before){entry.item.description=entry.description;entry.item.category=entry.category;entry.item.financialClass=entry.financialClass;}return false;}
   render();return true;
 }});
 function save() { if(persistence)return persistence.save();try { localStorage.setItem(key, JSON.stringify(state)); return true; } catch { toast('No se pudo guardar. Conserva esta pestaña abierta; los cambios están solo en memoria.'); return false; } }
@@ -168,7 +169,7 @@ function render() {
 
   const month=localDate().slice(0,7);
 
-  for(const kind of ['income','expense']) $(kind === 'income' ? 'income' : 'expenses').textContent=money((repo?.ledger.monthly.find(row=>row.month===month&&row.type===kind)?.amount||0)+state.transactions.filter(t=>t.type===kind && t.date.startsWith(month)).reduce((sum,t)=>sum+t.amount,0));
+  for(const kind of ['income','expense']) $(kind === 'income' ? 'income' : 'expenses').textContent=money((repo?.ledger.monthly.find(row=>row.month===month&&row.type===kind)?.amount||0)+state.transactions.filter(t=>countsInReports(t) && t.type===kind && t.date.startsWith(month)).reduce((sum,t)=>sum+t.amount,0));
 
   $('accounts').replaceChildren(...state.accounts.map(account=>accountCard(account)));
 
@@ -316,7 +317,7 @@ $('date').value=localDate();
 
 document.querySelectorAll('[data-type]').forEach(button=>button.addEventListener('click',()=>{type=button.dataset.type;document.querySelectorAll('[data-type]').forEach(b=>{b.classList.toggle('selected',b===button);b.setAttribute('aria-pressed',String(b===button));});categories();}));
 
-$('movement-form').addEventListener('submit',event=>{event.preventDefault();const amount=Math.round(Number($('amount').value)*100);if(!Number.isSafeInteger(amount)||amount<=0||!state.accounts.some(a=>a.id===$('account').value))return;state.transactions.push({id:crypto.randomUUID(),type,amount,date:$('date').value,account:$('account').value,category:$('category').value,description:$('description').value.trim(),created:Date.now()});currentPage=1;const saved=save();$('amount').value='';$('description').value='';render();if(saved)toast('Movimiento registrado.');});
+$('movement-form').addEventListener('submit',event=>{event.preventDefault();const amount=Math.round(Number($('amount').value)*100);if(!Number.isSafeInteger(amount)||amount<=0||!state.accounts.some(a=>a.id===$('account').value))return;state.transactions.push({id:crypto.randomUUID(),type,amount,date:$('date').value,account:$('account').value,category:$('category').value,description:$('description').value.trim(),financialClass:$('movement-financial-class').value,created:Date.now()});currentPage=1;const saved=save();$('amount').value='';$('description').value='';$('movement-financial-class').value='ordinary';render();if(saved)toast('Movimiento registrado.');});
 
 let historySearchTimer;
 $('search').addEventListener('input',()=>{currentPage=1;clearTimeout(historySearchTimer);if(repo)historySearchTimer=setTimeout(renderHistory,180);else renderHistory();});$('filter').addEventListener('change',()=>{currentPage=1;renderHistory();});
