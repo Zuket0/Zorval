@@ -1,3 +1,4 @@
+import './dialog-dismiss.js';
 import './direct-field-click.js';
 import {createClient} from '@supabase/supabase-js';
 import {cloudContext} from './cloud-context.js';
