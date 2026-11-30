@@ -14,14 +14,15 @@ export function parseBankEmail(mail){
  const raw=mail.text||convert(mail.html||'',{wordwrap:false,selectors:[{selector:'img',format:'skip'},{selector:'a',options:{ignoreHref:true}}]});
  if(raw.length>500000)return null;
  const text=raw.replace(/\s+/g,' ').trim();
- if(!/constancia de pago plin/i.test(mail.subject||'')||!normalized(text).includes('constancia de pago plin'))return null;
+ const transport=normalized(text).includes('constancia de recarga plin a tarjeta de transporte');
+ if(!/constancia de pago plin/i.test(mail.subject||'')||(!transport&&!normalized(text).includes('constancia de pago plin')))return null;
  // A forwarded receipt must identify the original bank sender, not just its display name.
  if(!normalized(text).includes('servicioalcliente@netinterbank.com.pe'))return null;
  const code=text.match(/c[oó]digo de operaci[oó]n\s*:?\s*(\d{6,20})/i)?.[1];
- const recipient=text.match(/destinatario\s*:?\s*(.{2,160}?)\s+destino\s*:/i)?.[1]||text.match(/destinatario\s*:?\s*(.{2,160}?)\s+destino\s+/i)?.[1];
- const destination=text.match(/\bdestino\s*:?\s*(.{2,80}?)\s+monto y moneda/i)?.[1];
- const amounts=[...text.matchAll(/monto y moneda\s*:?\s*S\/\.?\s*([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{2})?)(?![\d.,])/gi)];
- const date=text.match(/fecha y hora\s*:?\s*(\d{1,2})\s+(ene|feb|mar|abr|may|jun|jul|ago|sep|set|oct|nov|dic)\s+(\d{4})\s+(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+ const recipient=transport?'Metropolitano':text.match(/destinatario\s*:?\s*(.{2,160}?)\s+destino\s*:/i)?.[1]||text.match(/destinatario\s*:?\s*(.{2,160}?)\s+destino\s+/i)?.[1];
+ const destination=transport?'Transporte':text.match(/\bdestino\s*:?\s*(.{2,80}?)\s+monto y moneda/i)?.[1];
+ const amounts=[...text.matchAll(/(?:monto y moneda|moneda y monto)\s*:?\s*S\/\.?\s*([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{2})?)(?![\d.,])/gi)];
+ const date=transport?text.match(/constancia de recarga plin a tarjeta de transporte\s+(\d{1,2})\s+(ene|feb|mar|abr|may|jun|jul|ago|sep|set|oct|nov|dic)\.?\s+(\d{4})\s+(\d{1,2}):(\d{2})\s*(AM|PM)/i):text.match(/fecha y hora\s*:?\s*(\d{1,2})\s+(ene|feb|mar|abr|may|jun|jul|ago|sep|set|oct|nov|dic)\.?\s+(\d{4})\s+(\d{1,2}):(\d{2})\s*(AM|PM)/i);
  if(!code||!recipient||!destination||amounts.length!==1||!date)return null;
  const amount=Math.round(Number(amounts[0][1].replaceAll(',',''))*100);
  if(!Number.isSafeInteger(amount)||amount<=0)return null;
@@ -31,5 +32,5 @@ export function parseBankEmail(mail){
  const bankDate=`${year}-${String(months[month.toLowerCase()]+1).padStart(2,'0')}-${day.padStart(2,'0')}`;
  const local=Date.UTC(+year,months[month.toLowerCase()],+day,(+hour%12)+(period.toUpperCase()==='PM'?12:0),+minute);
  if(new Date(local).toISOString().slice(0,10)!==bankDate)return null;
- return {provider:'interbank',kind:'plin',operation:code,amount,date:bankDate,occurredAt:new Date(local+5*3600000).toISOString(),recipient:recipient.trim(),destination:destination.trim()};
+ return {provider:'interbank',kind:transport?'transport_topup':'plin',category:transport?'Transporte':'Otros gastos',operation:code,amount,date:bankDate,occurredAt:new Date(local+5*3600000).toISOString(),recipient:recipient.trim(),destination:destination.trim()};
 }

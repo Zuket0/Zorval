@@ -43,3 +43,8 @@ Una vez comprobada la conexión, Outlook web → Configuración → Correo → R
 - Supabase conserva código de operación, monto, estado y IDs técnicos; no conserva el HTML ni el cuerpo del mensaje. Resend sí recibe y almacena la copia reenviada según su política. No se registran correos, claves o tokens en logs del receptor.
 - El nombre del destinatario puede determinar un traslado propio con la regla de abreviaciones ya autorizada. Un gasto de Plin a otra persona se clasifica como Otros gastos; no se infiere qué compró el usuario.
 - Las constancias de fechas anteriores a la activación que se reenvíen manualmente pueden afectar periodos anteriores si todavía no están registradas. Revisar antes de enviarlas.
+
+
+## Recarga Metropolitano (migración 010)
+
+El asunto continúa siendo Constancia de Pago Plin, por lo que sirve la regla existente de Outlook. Se admite el cuerpo Constancia de recarga Plin a tarjeta de transporte con Código de operación, fecha, y Moneda y monto. Se clasifica Transporte y se describe Recarga Metropolitano. Ejecutar `202611300010_notification_variants.sql` antes de procesar este nuevo tipo; no reenvíes los comprobantes antiguos ya registrados manualmente. La hora se extrae de la constancia, no de la cabecera del reenvío.

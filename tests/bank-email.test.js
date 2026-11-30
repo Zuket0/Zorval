@@ -14,6 +14,10 @@ test('extracts full forwarded Plin receipt and uses bank time in Peru',()=>{
  assert.equal(parseBankEmail({...mail,text:text.replace('28 Nov','31 Nov')}),null);
  assert.equal(parseBankEmail({...mail,text:text.replace('servicioalcliente@netinterbank.com.pe','otro@example.com')}),null);
 });
+test('extracts transport top-up with bank amount and date',()=>{
+ const result=parseBankEmail({...mail,text:'De: servicioalcliente@netinterbank.com.pe Hola JUAN Constancia de recarga Plin a tarjeta de transporte 28 Nov. 2026 05:12 PM Código de operación: 01885711 Cuenta cargo: Cuenta Simple Soles Tarjeta de transporte: 2491745874 Moneda y monto: S/ 5.00 No olvides actualizar tu saldo Metropolitano.'});
+ assert.equal(result.amount,500);assert.equal(result.operation,'01885711');assert.equal(result.kind,'transport_topup');assert.equal(result.category,'Transporte');assert.equal(result.occurredAt,'2026-11-28T22:12:00.000Z');
+});
 test('parses receipt HTML without fetching remote images or links',()=>{
  const result=parseBankEmail({...mail,text:null,html:'<p>'+text.replaceAll('<','&lt;').replaceAll('>','&gt;')+'</p><img src="https://example.com/tracker">'});assert.equal(result.amount,300);
 });
