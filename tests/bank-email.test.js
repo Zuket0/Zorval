@@ -35,3 +35,13 @@ test('verifies raw webhook signature before reading email and binds receipt to a
  mail.authentication.dmarc='fail';await handler(request(payload));assert.equal(written.length,2);mail.authentication.dmarc='pass';
  assert.equal((await handler(new Request('https://example.com/api/resend-inbound'))).status,200);
 });
+
+const yapeText='De: YAPE Notificaciones <notificaciones@yape.pe> Hola JUAN ¡Tu pago fue realizado! Monto pagado S/ 5.00 Yapero(a) JUAN CARLOS CHAVEZ ESPINOZA Número de celular *** *** 418 Fecha y hora 01 Dic, 2026 - 05:04 pm Nº de operación Yape 01559258 Detalle del servicio Empresa Metropolitano y Corredores Servicio Recarga de Tarjetas Código de usuario 2491745874 Titular del servicio Tarj. Preferencial Universitario';
+const yapeMail={subject:'RV: Tu yapeo de servicio ha sido confirmado',text:yapeText};
+test('Yape Metropolitano uses the receipt date, operation and BCP/Yape expense category',()=>{
+ const parsed=parseBankEmail(yapeMail);
+ assert.deepEqual(parsed,{provider:'yape',kind:'transport_topup',category:'Transporte',operation:'01559258',amount:500,date:'2026-12-01',occurredAt:'2026-12-01T22:04:00.000Z',recipient:'Metropolitano',destination:'Transporte'});
+ assert.deepEqual(parseBankEmail({...yapeMail,text:null,html:'<p>'+yapeText.replaceAll('<','&lt;').replaceAll('>','&gt;')+'</p>'}),parsed);
+ for(const [before,after] of [['5.00','US$5.00'],['01 Dic','32 Dic'],['notificaciones@yape.pe','other@example.com'],['Metropolitano y Corredores','Otra empresa'],['01559258','']])assert.equal(parseBankEmail({...yapeMail,text:yapeText.replace(before,after)}),null);
+ assert.equal(parseBankEmail({...yapeMail,text:yapeText+' Monto pagado S/ 10.00'}),null);
+});

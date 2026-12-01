@@ -9,11 +9,31 @@ export function samePerson(candidate,owner){
  return full>=2;
 }
 export function address(value){const match=String(value||'').match(/(?:<|^)([^<>\s]+@[^<>\s]+)>?$/);return match?.[1]?.toLowerCase()||'';}
+function parseYapeTransport(mail,text){
+ if(!/^\s*(?:(?:rv|fw|fwd):\s*)*tu yapeo de servicio ha sido confirmado\s*$/i.test(mail.subject||''))return null;
+ const clean=normalized(text);
+ if(!clean.includes('notificaciones@yape.pe')||!clean.includes('tu pago fue realizado'))return null;
+ if(!/empresa\s*:?\s*metropolitano y corredores\s+servicio\s*:?\s*recarga de tarjetas\b/i.test(text))return null;
+ const amounts=[...text.matchAll(/monto pagado\s*:?\s*S\/\.?\s*([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{2})?)(?![\d.,])/gi)];
+ const operations=[...text.matchAll(/n[º°o.]?\s*(?:de\s+)?operaci[oó]n yape\s*:?\s*(\d{6,20})(?!\d)/gi)];
+ const date=text.match(/fecha y hora\s*:?\s*(\d{1,2})\s+(ene|feb|mar|abr|may|jun|jul|ago|sep|set|oct|nov|dic)\.?,?\s+(\d{4})\s*-\s*(\d{1,2}):(\d{2})\s*(am|pm)/i);
+ if(amounts.length!==1||operations.length!==1||!date)return null;
+ const amount=Math.round(Number(amounts[0][1].replaceAll(',',''))*100);
+ const months={ene:0,feb:1,mar:2,abr:3,may:4,jun:5,jul:6,ago:7,sep:8,set:8,oct:9,nov:10,dic:11};
+ const [,day,month,year,hour,minute,period]=date;
+ if(!Number.isSafeInteger(amount)||amount<=0||+hour<1||+hour>12||+minute>59)return null;
+ const bankDate=`${year}-${String(months[month.toLowerCase()]+1).padStart(2,'0')}-${day.padStart(2,'0')}`;
+ const local=Date.UTC(+year,months[month.toLowerCase()],+day,(+hour%12)+(period.toLowerCase()==='pm'?12:0),+minute);
+ if(new Date(local).toISOString().slice(0,10)!==bankDate)return null;
+ return {provider:'yape',kind:'transport_topup',category:'Transporte',operation:operations[0][1],amount,date:bankDate,occurredAt:new Date(local+5*3600000).toISOString(),recipient:'Metropolitano',destination:'Transporte'};
+}
+
 export function parseBankEmail(mail){
  if((mail.text?.length||0)>500000||(mail.html?.length||0)>500000)return null;
  const raw=mail.text||convert(mail.html||'',{wordwrap:false,selectors:[{selector:'img',format:'skip'},{selector:'a',options:{ignoreHref:true}}]});
  if(raw.length>500000)return null;
  const text=raw.replace(/\s+/g,' ').trim();
+ if(/tu yapeo de servicio ha sido confirmado/i.test(mail.subject||''))return parseYapeTransport(mail,text);
  const transport=normalized(text).includes('constancia de recarga plin a tarjeta de transporte');
  if(!/constancia de pago plin/i.test(mail.subject||'')||(!transport&&!normalized(text).includes('constancia de pago plin')))return null;
  // A forwarded receipt must identify the original bank sender, not just its display name.
