@@ -1,3 +1,4 @@
+import {setupBalancePrivacy, setupMovementAlerts} from './movement-preferences.js';
 import {countsInReports} from './financial-class.js';
 import { cloudContext } from './cloud-context.js';
 import { setupProfile } from './profile.js';
@@ -137,7 +138,7 @@ function accountCard(account,position=null){
 
   const edit=node('button','edit-account');edit.append(icon('edit'));edit.type='button';edit.title='Editar saldo inicial';edit.setAttribute('aria-label',`Editar saldo inicial de ${account.name}`);edit.addEventListener('click',()=>openAccountDialog(account));
 
-  top.append(symbol,info,edit);card.append(top,node('strong','',money(balance(account))),node('small','','Saldo disponible · PEN'));
+  top.append(symbol,info,edit);card.append(top,node('strong','',balancePrivacy.format(balance(account),money)),node('small','','Saldo disponible · PEN'));
 
   if(position!==null){
 
@@ -158,10 +159,11 @@ function categoriesFor(kind) { return kind === 'income' ? ['Trabajo','Trabajo in
 function categories() { $('category').replaceChildren(...categoriesFor(type).map(c => new Option(c,c))); }
 
 function render() {
+  movementAlerts.scan();
 
   accountOrder.cancel();
 
-  $('balance').textContent=money(state.accounts.reduce((sum,a) => sum+balance(a),0));
+  $('balance').textContent=balancePrivacy.format(state.accounts.reduce((sum,a) => sum+balance(a),0),money);
 
   $('account-count').textContent=`${state.accounts.length} ${state.accounts.length === 1 ? 'cuenta registrada' : 'cuentas registradas'}`;
 
@@ -418,6 +420,8 @@ goalsController=setupGoals({state,money,getBalance:()=>state.accounts.reduce((su
 
 dashboardController=setupDashboard({state,money,localDate,node,repo,toast});
 
+const balancePrivacy=setupBalancePrivacy(render);
+const movementAlerts=setupMovementAlerts(repo,cloud?.user.id,toast,null);
 categories();render();navigate('Dashboard');if(!storageAvailable)toast('No se pudieron recuperar los datos locales. El guardado puede no estar disponible.');
 
 $('account-kind').addEventListener('change',()=>{$('bank-field').hidden=$('account-kind').value==='cash';});
