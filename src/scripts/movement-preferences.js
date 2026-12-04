@@ -22,7 +22,7 @@ export function setupBalancePrivacy(render) {
     render();
   });
   update();
-  return {format: (amount, money) => hidden ? '••••' : money(amount)};
+  return {format: (amount, money) => hidden ? '****' : money(amount)};
 }
 
 export function setupMovementAlerts(repo, owner, toast, bridge) {
