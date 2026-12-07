@@ -67,6 +67,33 @@ export function createRelationalStore(client,user,initial){
   await rpc('finance_save_v2',{p_changes:prepared,p_revision:expected});
   return reload();
  }
+ let accountHistoryCache;
+ function historyPage(page,size,search,type){
+  return rpc('finance_history_v2',{p_page:page,p_size:size,p_search:search,p_type:type});
+ }
+ async function history(page,size,search,type,account){
+  if(!account)return historyPage(page,size,search,type);
+  // Use the existing history endpoint to preserve ordering, transfer rows and debt allocations.
+  const key=JSON.stringify([revision,search,type,account]);
+  if(accountHistoryCache?.key!==key){
+   const request=(async()=>{
+    const matches=[];
+    let scanPage=1;
+    while(true){
+     const result=await historyPage(scanPage,100,search,type);
+     matches.push(...result.rows.filter(row=>row.account===account||row.transferTo===account));
+     if(result.page<scanPage||scanPage*100>=result.total||!result.rows.length)break;
+     scanPage++;
+    }
+    return matches;
+   })();
+   accountHistoryCache={key,request};
+   request.catch(()=>{if(accountHistoryCache?.request===request)accountHistoryCache=null;});
+  }
+  const rows=await accountHistoryCache.request;
+  const selected=Math.min(page,Math.max(1,Math.ceil(rows.length/size)));
+  return {rows:rows.slice((selected-1)*size,selected*size),total:rows.length,page:selected};
+ }
  return {
   get ledger(){return ledger;},get revision(){return revision;},
   async initialize(){baseline=await signedImages(baseline);return structuredClone(baseline);},
@@ -99,7 +126,7 @@ export function createRelationalStore(client,user,initial){
    const snapshot=Object.fromEntries(collections.map(key=>[key,(prepared[key]?.upsert||[]).map(({_position,...value})=>value)]));snapshot.transactionOrder=state.transactionOrder||[];
    await rpc('finance_replace_v2',{p_state:snapshot,p_revision:expected});return reload();
   },
-  history(page,size,search,type){return rpc('finance_history_v2',{p_page:page,p_size:size,p_search:search,p_type:type});},
+  history,
   report(year,month){return rpc('finance_report_v2',{p_year:Number(year),p_month:month==='all'?null:Number(month)});},
   async export(images=true){
    const state=normalizeState(await rpc('finance_export_v2'));

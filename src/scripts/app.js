@@ -195,7 +195,9 @@ function render() {
 
 }
 
+$('history-account').addEventListener('change',()=>{currentPage=1;renderHistory();});
 let historyTicket=0,historyCache=null;
+const matchesHistoryAccount=(row,account)=>!account||row.account===account||row.transferTo===account;
 function renderHistory() {
 
   transactionOrder.cancel();
@@ -204,16 +206,21 @@ function renderHistory() {
 
   $('edit-transaction-order').setAttribute('aria-pressed',String(orderEditing));
 
+  const accountSelect=$('history-account');
+  const previousAccount=accountSelect.value;
+  accountSelect.replaceChildren(new Option('Todas las cuentas',''),...state.accounts.map(a=>new Option(a.name,a.id)));
+  accountSelect.value=state.accounts.some(a=>a.id===previousAccount)?previousAccount:'';
+  const account=accountSelect.value;
   const search=$('search').value.trim().toLocaleLowerCase('es'); const filter=$('filter').value;
 
   if(repo){
-    const key=JSON.stringify([repo.revision,currentPage,search,filter]);
-    if(historyCache?.key===key){drawHistory(historyCache.rows,historyCache.total,true);return;}
+    const key=JSON.stringify([repo.revision,currentPage,search,filter,account]);
+    if(historyCache?.key===key){++historyTicket;drawHistory(historyCache.rows,historyCache.total,true);return;}
     const ticket=++historyTicket;
     $('history-count').textContent='Cargando movimientos…';
-    repo.history(currentPage,pageSize,search,filter).then(result=>{
+    repo.history(currentPage,pageSize,search,filter,account).then(result=>{
       if(ticket!==historyTicket)return;
-      currentPage=result.page;historyCache={key:JSON.stringify([repo.revision,currentPage,search,filter]),rows:result.rows,total:result.total};
+      currentPage=result.page;historyCache={key:JSON.stringify([repo.revision,currentPage,search,filter,account]),rows:result.rows,total:result.total};
       drawHistory(result.rows,result.total,true);
     }).catch(()=>{
       if(ticket!==historyTicket)return;
@@ -222,7 +229,7 @@ function renderHistory() {
     });
     return;
   }
-  const rows=orderedTransactions(state.transactions,state.transactionOrder).filter(t=>{const a=state.accounts.find(a=>a.id===t.account);return (filter==='all'||filter===t.type) && `${t.description} ${t.category} ${a?.name}`.toLocaleLowerCase('es').includes(search);});
+  const rows=orderedTransactions(state.transactions,state.transactionOrder).filter(t=>{const a=state.accounts.find(a=>a.id===t.account);return t.transferLeg!=='destination' && matchesHistoryAccount(t,account) && (filter==='all'||(!t.transferGroup&&filter===t.type)) && `${t.description} ${t.category} ${a?.name}`.toLocaleLowerCase('es').includes(search);});
 
   drawHistory(rows,rows.length,false);
 }

@@ -342,3 +342,5 @@ body:not([data-auth-ready])>#main-content,body:not([data-auth-ready])>#sidebar,b
 #commitments{margin-bottom:16px;padding:16px}
 #commitments-list{list-style:none;padding:0;margin:8px 0 0}
 #commitments-list li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+
+.history-tools{flex-wrap:wrap} #history-account{min-width:0;max-width:100%}
