@@ -50,6 +50,7 @@ export function setupMovementAlerts(repo, owner, toast, bridge) {
       localStorage.setItem(key, granted ? String(since) : '0');
       status.textContent = granted ? '' : 'Permite las notificaciones en la configuración del dispositivo o navegador.';
       update();
+      window.dispatchEvent(new Event('zorval-alert-settings'));
     } catch {
       toast('No se pudo cambiar el permiso de notificaciones.');
     } finally {

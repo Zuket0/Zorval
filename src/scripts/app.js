@@ -1,3 +1,4 @@
+import {setupCommitments} from './commitments.js';
 import {setupBalancePrivacy, setupMovementAlerts} from './movement-preferences.js';
 import {countsInReports} from './financial-class.js';
 import { cloudContext } from './cloud-context.js';
@@ -182,6 +183,7 @@ function render() {
   renderHistory();
 
   fixedController?.render();
+  commitments.render();
 
   debtController?.render();
 
@@ -410,7 +412,10 @@ document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',(
 
 $('export').addEventListener('click',async()=>{try{const all=repo?await repo.export(false):state;if(!all.transactions.length){toast('Registra un movimiento antes de exportar.');return;}const quote=v=>'"'+String(v).replace(/^[=+@\-\t\r]/,"' $&").replaceAll('"','""')+'"';const rows=[['Fecha','Tipo','Cuenta','Categoría','Descripción','Monto PEN'],...all.transactions.map(t=>[t.date,t.type==='income'?'Ingreso':'Gasto',state.accounts.find(a=>a.id===t.account)?.name,t.category,t.description,((t.type==='income'?1:-1)*t.amount/100).toFixed(2)])];const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(row=>row.map(quote).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8;'}));const a=node('a');a.href=url;a.download=`zorval-movimientos-${localDate()}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch{toast('No se pudo exportar el historial.');}});
 
-fixedController=setupFixedMovements({state,money,localDate,save,toast,render,navigate,node,icon,categoriesFor,onRecorded:()=>{currentPage=1;$('search').value='';$('filter').value='all';}});
+const commitments=setupCommitments({state,cloud,localDate,money,
+  available:()=>state.accounts.reduce((sum,account)=>sum+balance(account),0),
+  openPayment:(...args)=>fixedController.openPayment(...args),bridge:null});
+fixedController=setupFixedMovements({commitments,state,money,localDate,save,toast,render,navigate,node,icon,categoriesFor,onRecorded:()=>{currentPage=1;$('search').value='';$('filter').value='all';}});
 
 debtController=setupDebts({state,money,localDate,save,toast,render,node,icon});
 
