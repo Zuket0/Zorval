@@ -1,4 +1,5 @@
 const merchants = [
+  [/\b(?:metro|metropolitano)\b/, 'metropolitano.webp'],
   [/\b3a\b/, '3A.png'],
   [/\bepic\s*games\b/, 'EpicGames.webp'],
   [/\b(?:chat[\s-]*gpt|gpt|open[\s-]*ai)\b/, 'GPT.png'],
