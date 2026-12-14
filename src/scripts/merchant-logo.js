@@ -1,7 +1,10 @@
 const merchants = [
   [/\b3a\b/, '3A.png'],
   [/\bepic\s*games\b/, 'EpicGames.webp'],
-  [/\b(?:chat\s*gpt|open\s*ai)\b/, 'GPT.png'],
+  [/\b(?:chat[\s-]*gpt|gpt|open[\s-]*ai)\b/, 'GPT.png'],
+  [/\bkfc\b/, 'KFC.webp'],
+  [/\boxxo\b/, 'Oxxo.png'],
+  [/\b(?:utp|universidad tecnologica del peru)\b|^\s*pension\s*$/, 'UTP.jpg'],
   [/\bmass\b/, 'Mass.jpg'],
   [/\bprecio\s*uno\b/, 'PrecioUno.jpg'],
   [/\bspotify\b/, 'Spotify.webp'],
