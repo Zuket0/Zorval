@@ -344,3 +344,6 @@ body:not([data-auth-ready])>#main-content,body:not([data-auth-ready])>#sidebar,b
 #commitments-list li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 
 .history-tools{flex-wrap:wrap} #history-account{min-width:0;max-width:100%}
+
+.transaction-icon.merchant{overflow:hidden;background:transparent}
+.transaction-merchant-logo{width:100%;height:100%;object-fit:contain;display:block}
