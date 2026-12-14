@@ -96,7 +96,7 @@ function node(tag, className, text) { const el = document.createElement(tag); if
 
 function icon(name){const wrapper=document.createElement('template');wrapper.innerHTML=iconMarkup(name);return wrapper.content.firstElementChild;}
 
-const banks={interbank:['Interbank','InterbankIcon.png'],bcp:['BCP / Yape','YapeIcon.png'],scotiabank:['Scotiabank','ScotiabankIcon.png'],bbva:['BBVA','BBVAIcon.png'],banbif:['BanBif','BanbifIcon.png'],falabella:['Banco Falabella','FalabellaIcon.png'],mibanco:['MiBanco','MiBancoIcon.png'],nacion:['Banco de la Nación','NacionIcon.png'],pichincha:['Banco Pichincha','PichinchaIcon.png'],ripley:['Banco Ripley','RipleyIcon.png']};
+const banks={sip:['SIP','SipIcon.png'],interbank:['Interbank','InterbankIcon.png'],bcp:['BCP / Yape','YapeIcon.png'],scotiabank:['Scotiabank','ScotiabankIcon.png'],bbva:['BBVA','BBVAIcon.png'],banbif:['BanBif','BanbifIcon.png'],falabella:['Banco Falabella','FalabellaIcon.png'],mibanco:['MiBanco','MiBancoIcon.png'],nacion:['Banco de la Nación','NacionIcon.png'],pichincha:['Banco Pichincha','PichinchaIcon.png'],ripley:['Banco Ripley','RipleyIcon.png']};
 
 function accountBank(account){
 
