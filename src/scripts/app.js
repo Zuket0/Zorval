@@ -449,6 +449,54 @@ goalsController=setupGoals({state,money,getBalance:()=>state.accounts.reduce((su
 
 dashboardController=setupDashboard({state,money,localDate,node,repo,toast});
 
+const withdrawalDialog=node('dialog','transaction-edit-dialog');
+withdrawalDialog.innerHTML='<form><h2>Registrar retiro de efectivo</h2><label>Cuenta de origen<select name="source" required></select></label><label>Cuenta de efectivo<select name="destination" required></select></label><label>Monto (S/)<input name="amount" type="number" min="0.01" step="0.01" required></label><label>Fecha<input name="date" type="date" required></label><button type="submit" class="primary-button">Guardar retiro</button><button type="button" class="secondary-button">Cancelar</button></form>';
+document.body.append(withdrawalDialog);
+const withdrawalForm=withdrawalDialog.querySelector('form');
+let withdrawalEvent;
+function openWithdrawal(event){
+  withdrawalEvent=event;
+  withdrawalForm.reset();
+  for(const [field,accounts] of [['source',state.accounts.filter(a=>a.kind==='bank')],['destination',state.accounts.filter(a=>a.kind==='cash')]]){
+    withdrawalForm.elements[field].replaceChildren(new Option('Selecciona una cuenta',''),...accounts.map(a=>new Option(a.name,a.id)));
+  }
+  if(withdrawalForm.elements.destination.options.length===2)withdrawalForm.elements.destination.selectedIndex=1;
+  if(event)withdrawalForm.elements.source.value=event.account;
+  withdrawalForm.elements.date.value=event?.date||localDate();
+  withdrawalDialog.showModal();
+}
+async function saveImportedRows(rows){
+  if(repo)return persistence.execute({transactions:{upsert:rows}});
+  state.transactions.push(...rows);
+  if(save())return true;
+  state.transactions.splice(-rows.length);
+  return false;
+}
+$('open-withdrawal').onclick=()=>openWithdrawal();
+withdrawalForm.querySelector('[type="button"]').onclick=()=>withdrawalDialog.close();
+withdrawalForm.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const fields=withdrawalForm.elements;
+  const amount=Math.round(Number(fields.amount.value)*100);
+  const source=fields.source.value,destination=fields.destination.value;
+  if(!Number.isSafeInteger(amount)||amount<1||!state.accounts.some(a=>a.id===source&&a.kind==='bank')||!state.accounts.some(a=>a.id===destination&&a.kind==='cash'))return;
+  const pending=withdrawalEvent;
+  const id=pending?'withdrawal-'+pending.id:crypto.randomUUID();
+  const common={amount,date:fields.date.value,created:Date.now(),description:'Retiro de efectivo',category:'Traslado',transferGroup:id};
+  const submit=withdrawalForm.querySelector('[type="submit"]');
+  if(submit.disabled)return;
+  submit.disabled=true;
+  try{
+    if(!await saveImportedRows([
+      {...common,id,type:'expense',account:source,transferTo:destination,transferLeg:'source'},
+      {...common,id:id+'-destination',type:'income',account:destination,transferFrom:source,transferLeg:'destination'}
+    ]))return;
+    withdrawalDialog.close();
+    render();
+    toast('Retiro registrado.');
+
+  }finally{submit.disabled=false;}
+});
 const balancePrivacy=setupBalancePrivacy(render);
 const movementAlerts=setupMovementAlerts(repo,cloud?.user.id,toast,null);
 categories();render();navigate('Dashboard');if(!storageAvailable)toast('No se pudieron recuperar los datos locales. El guardado puede no estar disponible.');
